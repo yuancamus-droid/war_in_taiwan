@@ -1,0 +1,78 @@
+/* 地图、标记、弹窗与图例 */
+.map-wrap { position: relative; min-width: 0; background: #05080f; }
+/* 背景用海面的颜色，瓦片加载前后看起来一致。 */
+#map { position: absolute; inset: 0; background: #091a30; font: inherit; }
+
+.leaflet-container a { color: var(--accent); }
+.leaflet-bar a, .leaflet-bar a:hover {
+  background: var(--surface); color: var(--text); border-bottom-color: var(--border);
+}
+.leaflet-bar { border: 1px solid var(--border) !important; border-radius: 8px; overflow: hidden; }
+.leaflet-control-attribution { background: rgb(13 20 34 / 0.8) !important; color: var(--muted) !important; font-size: 10px; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+.leaflet-popup-content-wrapper { border-radius: var(--radius); }
+.leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.5; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.leaflet-tooltip.line-label {
+  background: transparent; border: 0; box-shadow: none; color: var(--muted); font-size: 11px; letter-spacing: 0.08em;
+}
+.leaflet-tooltip.line-label::before { display: none; }
+
+.popup h3 { margin: 0 0 2px; font-size: 14px; }
+.popup .popup-sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.popup li { padding: 6px 0; border-top: 1px solid var(--border); }
+.popup li a { text-decoration: none; }
+.popup li a:hover { text-decoration: underline; }
+.popup li span { display: block; color: var(--muted); font-size: 11px; }
+.popup button {
+  margin-top: 8px; width: 100%; padding: 6px; border-radius: 6px; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+
+/* 事件标记：颜色表示烈度，数字表示该地点的事件数 */
+.ev-marker {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sev); color: #0b0f18; font-size: 11px; font-weight: 700;
+  border: 2px solid #05080f; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sev) 45%, transparent);
+}
+.ev-marker[data-sev='1'] { --sev: var(--sev-1); color: #fff; }
+.ev-marker[data-sev='2'] { --sev: var(--sev-2); }
+.ev-marker[data-sev='3'] { --sev: var(--sev-3); color: #fff; }
+.ev-marker.is-fresh::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 50%;
+  border: 2px solid var(--sev); animation: pulse 2s ease-out infinite;
+}
+@keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.4); opacity: 0; } }
+
+/* 单位标记：颜色表示所属方，文字表示类型 */
+.unit-marker {
+  width: 20px; height: 20px; border-radius: 5px;
+  display: grid; place-items: center;
+  background: #0b1220; color: var(--side); border: 1.5px solid var(--side);
+  font-size: 11px; font-weight: 700; line-height: 1;
+}
+.unit-marker[data-faction='pla'] { --side: var(--pla); }
+.unit-marker[data-faction='roc'] { --side: var(--roc); }
+.unit-marker[data-faction='us'] { --side: var(--us); }
+.unit-marker[data-faction='jp'] { --side: var(--jp); }
+
+.legend {
+  position: absolute; left: 12px; bottom: 12px; z-index: 500;
+  display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100% - 80px);
+  padding: 8px 12px; border-radius: var(--radius);
+  background: rgb(13 20 34 / 0.88); border: 1px solid var(--border);
+  font-size: 11px; color: var(--muted); backdrop-filter: blur(6px);
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.legend i.sq { border-radius: 3px; background: transparent; border: 1.5px solid var(--c); }
+
+.banner {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 600;
+  max-width: min(560px, calc(100% - 24px));
+  padding: 8px 14px; border-radius: 8px; font-size: 12px; line-height: 1.5;
+  background: #3b1d12; border: 1px solid #9a4a1c; color: #fed7aa;
+}

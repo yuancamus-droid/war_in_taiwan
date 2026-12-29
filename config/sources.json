@@ -1,0 +1,70 @@
+{
+  "sources": [
+    {
+      "id": "gnews-zh-tw",
+      "name": "Google 新闻 · 繁体",
+      "nameEn": "Google News · Traditional Chinese",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=(共機 OR 共艦 OR 解放軍 OR 軍演 OR 飛彈) 台灣 when:2d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
+    },
+    {
+      "id": "gnews-zh-cn",
+      "name": "Google 新闻 · 简体",
+      "nameEn": "Google News · Simplified Chinese",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=台海 (解放军 OR 军演 OR 导弹 OR 封锁 OR 军机) when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
+    },
+    {
+      "id": "gnews-en",
+      "name": "Google News · English",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=Taiwan (military OR PLA OR missile OR blockade OR warship OR incursion) when:2d&hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "id": "gdelt",
+      "name": "GDELT 全球新闻库",
+      "nameEn": "GDELT global news database",
+      "type": "gdelt",
+      "url": "https://api.gdeltproject.org/api/v2/doc/doc?query=taiwan (military OR missile OR blockade OR warship OR airspace)&mode=artlist&maxrecords=75&format=json&timespan=2d&sort=datedesc"
+    },
+    {
+      "id": "cna-mainland",
+      "name": "中央社 · 两岸",
+      "nameEn": "CNA · Cross-strait (Chinese)",
+      "type": "rss",
+      "url": "https://feeds.feedburner.com/rsscna/mainland"
+    },
+    {
+      "id": "cna-politics",
+      "name": "中央社 · 政治",
+      "nameEn": "CNA · Politics (Chinese)",
+      "type": "rss",
+      "url": "https://feeds.feedburner.com/rsscna/politics"
+    },
+    {
+      "id": "cna-en",
+      "name": "Focus Taiwan (CNA English)",
+      "type": "rss",
+      "url": "https://feeds.feedburner.com/rsscna/engnews"
+    },
+    {
+      "id": "taipei-times",
+      "name": "Taipei Times",
+      "type": "rss",
+      "url": "https://www.taipeitimes.com/xml/index.rss"
+    },
+    {
+      "id": "ltn-politics",
+      "name": "自由时报 · 政治",
+      "nameEn": "Liberty Times · Politics (Chinese)",
+      "type": "rss",
+      "url": "https://news.ltn.com.tw/rss/politics.xml"
+    },
+    {
+      "id": "usni",
+      "name": "USNI News",
+      "type": "rss",
+      "url": "https://news.usni.org/feed"
+    }
+  ]
+}

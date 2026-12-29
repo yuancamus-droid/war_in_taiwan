@@ -1,0 +1,4 @@
+{
+  "note": "态势标绘图层：战线、推进方向、控制区或封锁区。程序无法从新闻中自动得出战线，这里由维护者手工填写，保存后下一次页面刷新（30 秒内）生效。默认留空。kind: front（战线，实线）| advance（推进方向，带箭头的线）| zone（区域，多边形）。faction: pla | roc | us | jp，可省略。points 是 [纬度, 经度] 数组，线至少 2 个点，区域至少 3 个点。asOf 是该标绘所反映的时间（ISO 格式），source / sourceUrl 是依据。格式示例见 README.md。",
+  "overlays": []
+}

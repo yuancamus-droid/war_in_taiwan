@@ -1,0 +1,11 @@
+{
+  "note": "站点设置。donation.enabled 为 true 且 methods 里至少有一条有效的收款方式时，页面顶部赞助条里的“赞助本站”按钮点开后才会显示收款信息；否则弹窗只说明“赞助渠道还没有开通”。type: link（https 链接）| address（可复制的账号或地址文本）| qr（二维码图片，文件放在 public/donate/ 下，value 写 /donate/文件名.png）。保存后下一次页面刷新（30 秒内）生效。",
+  "donation": {
+    "enabled": true,
+    "message": "",
+    "messageEn": "",
+    "methods": [
+      { "type": "link", "label": "Buy Me a Coffee", "labelEn": "Buy Me a Coffee", "value": "https://buymeacoffee.com/war_in_taiwan" }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+# 本地设置和 API 密钥，绝不提交。
+.env
+.env.*
+!.env.example
+data/cache/
+# 一次性模式（node server.js --snapshot dist）生成的静态站点。
+dist/
+*.log

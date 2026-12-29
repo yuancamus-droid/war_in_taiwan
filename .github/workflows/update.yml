@@ -1,0 +1,71 @@
+# 定时更新：抓一轮新闻、做一次 AI 态势分析，把整个站点生成为静态文件，上传到 Cloudflare Pages。
+# 需要三个仓库密钥：ANTHROPIC_API_KEY（不设则不做 AI 分析）、CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID。
+# 第一次要手动运行，并勾选“创建 Pages 项目”。
+name: update
+
+on:
+  schedule:
+    # UTC 时间，每 12 小时一次；改这里的同时要改下面的 UPDATE_HOURS。分钟数避开整点，整点最容易被延迟。
+    - cron: '17 1,13 * * *'
+  workflow_dispatch:
+    inputs:
+      create_project:
+        description: 第一次运行时勾选：先在 Cloudflare 上创建 Pages 项目
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # 只给最后一步的保活用。
+  actions: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_PROJECT: war-in-taiwan
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      # 上一轮的新闻和分析结果：某个信息源这次抓不到时，沿用它上一轮的事件。
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/cache
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: state-
+      - name: 生成快照
+        run: node server.js --snapshot dist
+        env:
+          UPDATE_HOURS: 12
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # 上传之前就保存：上传失败后重跑，不会为同一份新闻再调用一次付费接口。
+      - uses: actions/cache/save@v6
+        with:
+          path: data/cache
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: 创建 Pages 项目
+        if: inputs.create_project
+        run: npx wrangler@4.177.0 pages project create "$CLOUDFLARE_PROJECT" --production-branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # --branch 必须等于项目的生产分支（main），否则只会发布到预览地址。
+      - name: 上传到 Cloudflare Pages
+        run: npx wrangler@4.177.0 pages deploy dist --project-name="$CLOUDFLARE_PROJECT" --branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # 公开仓库 60 天没有活动，GitHub 会停用定时任务。每次定时运行重新启用一遍自己，让计时重新开始。
+      # 这是社区通行的做法，GitHub 官方文档没有保证它有效。
+      - name: 保活
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

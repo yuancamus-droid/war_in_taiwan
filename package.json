@@ -1,0 +1,21 @@
+{
+  "name": "taiwan-strait-situation-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "台海态势地图：聚合公开信息，在地图上动态展示单位与事件",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "probe": "node scripts/probe.mjs",
+    "check-units": "node scripts/check-units.mjs",
+    "build-territories": "node scripts/build-territories.mjs",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "leaflet": "1.9.4"
+  }
+}

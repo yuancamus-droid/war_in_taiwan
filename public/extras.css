@@ -1,0 +1,105 @@
+/* 语言切换、捐款入口与弹窗、态势标绘 */
+[hidden] { display: none !important; }
+
+.brand { flex: 1 1 auto; }
+.brand > div { min-width: 0; }
+.brand h1, .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { flex: none; }
+.button { white-space: nowrap; }
+a.button { display: inline-block; text-decoration: none; }
+/* 页面最顶部的赞助提示条：始终显示，赞助按钮在其中。 */
+:root { --donate-bar: 40px; }
+.donate-bar {
+  height: var(--donate-bar); display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 12px;
+  background: linear-gradient(90deg, #3b0a1c, #6d1232 50%, #3b0a1c); border-bottom: 1px solid #9f1239;
+  color: #ffe4e6; font-size: 13px;
+}
+.donate-bar-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.button-donate {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px;
+  background: #fb7185; color: #3b0a1c; border-color: transparent; font-weight: 700;
+}
+/* 提示条占掉的高度从主布局里扣除；窄屏下的抽屉面板也相应下移。 */
+.layout { height: calc(100% - var(--topbar) - var(--donate-bar)); }
+@media (max-width: 1100px) {
+  .panel-left, .panel-right { top: calc(var(--topbar) + var(--donate-bar)); }
+}
+
+.dialog {
+  padding: 0; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface); color: var(--text);
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 48px);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+.dialog::backdrop { background: rgb(3 6 12 / 0.7); backdrop-filter: blur(2px); }
+.dialog-body { padding: 20px; }
+.dialog-body h2 { font-size: 17px; margin-bottom: 8px; }
+.dialog-body > p { line-height: 1.6; }
+.donate-methods { margin-top: 14px; display: grid; gap: 10px; }
+.donate-method { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.donate-method h3 { margin: 0 0 6px; font-size: 13px; }
+.donate-method .hint { margin: 0 0 8px; }
+.donate-address { display: flex; align-items: center; gap: 8px; }
+.donate-address code {
+  flex: 1; min-width: 0; padding: 7px 9px; border-radius: 6px;
+  background: var(--bg); border: 1px solid var(--border);
+  font: 12px/1.4 Consolas, 'Cascadia Mono', monospace; overflow-wrap: anywhere; user-select: all;
+}
+.donate-qr { display: block; width: 180px; max-width: 100%; height: auto; border-radius: 8px; background: #fff; padding: 6px; }
+.dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+/* 态势标绘 */
+.overlay-arrow {
+  width: 0; height: 0; margin: 1px 2px;
+  border-left: 12px solid var(--side); border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+}
+.leaflet-tooltip.overlay-tip { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none; font-size: 12px; }
+.leaflet-tooltip.overlay-tip::before { display: none; }
+.popup-asof {
+  display: inline-block; margin-bottom: 8px; padding: 2px 8px; border-radius: 4px; font-size: 12px;
+  background: rgb(251 191 36 / 0.12); border: 1px solid rgb(251 191 36 / 0.4); color: var(--warn);
+}
+.popup-note { margin: 0 0 8px; }
+.legend i.ln { width: 16px; height: 0; border-radius: 0; background: transparent; border-top: 2.5px solid var(--c); }
+.legend i.ln.dashed { border-top-style: dashed; }
+.legend i.sq.dashed { border-style: dashed; }
+.item-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-caveat { margin: 8px 0 0; }
+
+/* 地图左上角、底图切换按钮下方的视野按钮 */
+.view-buttons { position: absolute; left: 10px; top: 54px; z-index: 800; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 70px); }
+.view-buttons .button { padding: 5px 10px; font-size: 12px; background: rgb(13 20 34 / 0.9); }
+.view-buttons .button:hover { background: var(--surface-2); filter: none; }
+
+.update-notice {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 650;
+  padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap;
+  background: var(--accent); color: #04121c; border: 0; box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+}
+
+/* 底图切换与瓦片调色 */
+.basemap-switch {
+  display: flex; padding: 3px; border-radius: 8px;
+  background: rgb(13 20 34 / 0.9); border: 1px solid var(--border);
+}
+.basemap-switch button {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; white-space: nowrap;
+}
+.basemap-switch button[aria-pressed='true'] { background: var(--border); color: var(--text); font-weight: 600; }
+/* 陆地变亮之后，地名要再亮一些才看得清；卫星影像略微压暗，与深色界面协调。 */
+.tiles-labels { filter: brightness(1.45); }
+.tiles-imagery { filter: brightness(0.85) saturate(0.9); }
+.ai-summary {
+  margin-top: 8px; padding: 9px 11px; border-radius: 8px; font-size: 12px; line-height: 1.6;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .brand p { display: none; }
+}
+@media (max-width: 560px) {
+  #status-text { display: none; }
+  .pill { padding: 7px; }
+  .donate-bar { justify-content: space-between; gap: 8px; font-size: 12px; }
+}

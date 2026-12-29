@@ -1,0 +1,19 @@
+# 手动运行：看 GitHub 的机器能抓到哪些信息源。结果在运行日志里。
+name: probe
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 探测信息源
+        run: npm run probe

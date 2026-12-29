@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>台海态势地图</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/map.css" />
+    <link rel="stylesheet" href="/feed.css" />
+    <link rel="stylesheet" href="/extras.css" />
+  </head>
+  <body>
+    <aside class="donate-bar" data-i18n-attr="aria-label:donate.title">
+      <span class="donate-bar-text" data-i18n="donate.bar">觉得这个网站有用？欢迎赞助，支持它持续运行。</span>
+      <button class="button button-donate" id="donate-button" type="button">
+        <span aria-hidden="true">♥</span><span data-i18n="action.donate">赞助本站</span>
+      </button>
+    </aside>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 data-i18n="app.title">台海态势地图</h1>
+          <p data-i18n="app.subtitle">公开报道聚合 · 自动更新</p>
+        </div>
+      </div>
+      <div class="status">
+        <span class="pill" id="status-pill"><span class="dot"></span><span id="status-text">正在连接…</span></span>
+        <span class="status-meta" id="updated-at"></span>
+        <span class="status-meta" id="countdown"></span>
+        <button class="button button-ghost" id="lang-button" type="button" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel,title:lang.switchLabel">EN</button>
+        <button class="button button-ghost mobile-only" id="toggle-feed" type="button" data-i18n="action.events">事件</button>
+        <button class="button button-ghost mobile-only" id="toggle-filters" type="button" data-i18n="action.filters">筛选</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel panel-left" id="filters-panel" data-i18n-attr="aria-label:panel.filters">
+        <section class="block">
+          <h2 data-i18n="panel.overview">概览</h2>
+          <div class="stats" id="stats"></div>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="panel.window">时间范围</h2>
+          <div class="segmented" id="window-control" role="group" data-i18n-attr="aria-label:panel.window">
+            <button type="button" data-hours="6"></button>
+            <button type="button" data-hours="24" class="is-active"></button>
+            <button type="button" data-hours="72"></button>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="panel.categories">事件类别</h2>
+          <div class="chips" id="category-filters"></div>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="panel.overlays">态势标绘</h2>
+          <div class="chips" id="overlay-filters"></div>
+          <p class="hint" id="overlay-hint"></p>
+          <p class="hint" id="ai-status"></p>
+          <p class="ai-summary" id="ai-summary" hidden></p>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="panel.units">单位图层</h2>
+          <div class="chips" id="faction-filters"></div>
+          <p class="hint" data-i18n="hint.units">单位为公开资料中的常驻基地与驻地，不是部队的实时位置。</p>
+          <p class="hint" data-i18n="hint.tint">陆地按实际控制方着色，颜色与基地标记一致。数据来自 Natural Earth，边界经过简化，仅为示意，不代表对主权归属的立场。</p>
+        </section>
+
+        <section class="block">
+          <h2 data-i18n="panel.sources">信息源</h2>
+          <ul class="sources" id="sources"></ul>
+        </section>
+
+        <section class="block">
+          <p class="hint" data-i18n="hint.disclaimer"></p>
+        </section>
+      </aside>
+
+      <section class="map-wrap" data-i18n-attr="aria-label:panel.map">
+        <div id="map"></div>
+        <div class="legend" id="legend"></div>
+        <div class="view-buttons">
+          <button class="button button-ghost" id="fit-units" type="button" data-i18n="action.fitUnits">查看全部基地</button>
+          <button class="button button-ghost" id="reset-view" type="button" data-i18n="action.resetView">回到台海</button>
+        </div>
+        <div class="banner" id="banner" hidden></div>
+        <button class="update-notice" id="update-notice" type="button" data-i18n="notice.newVersion" hidden></button>
+      </section>
+
+      <aside class="panel panel-right" id="feed-panel" data-i18n-attr="aria-label:panel.feed">
+        <div class="feed-head">
+          <h2><span data-i18n="feed.title">事件</span> <span class="count" id="feed-count">0</span></h2>
+          <input id="search" type="search" autocomplete="off" data-i18n-attr="placeholder:feed.search,aria-label:feed.searchLabel" />
+          <button class="place-filter" id="place-filter" type="button" hidden></button>
+        </div>
+        <ol class="feed" id="feed"></ol>
+        <p class="empty" id="feed-empty" hidden></p>
+      </aside>
+    </main>
+
+    <dialog class="dialog" id="donate-dialog" aria-labelledby="donate-title"></dialog>
+
+    <script src="/vendor/leaflet/leaflet.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
