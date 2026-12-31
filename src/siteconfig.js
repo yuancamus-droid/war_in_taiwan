@@ -4,7 +4,7 @@ import { safeUrl } from './rss.js';
 
 export const FACTION_IDS = ['pla', 'roc', 'us', 'jp', 'kr', 'ph', 'au'];
 export const UNIT_TYPE_IDS = ['naval', 'air', 'ground', 'hq', 'missile'];
-export const OVERLAY_KINDS = ['front', 'advance', 'zone'];
+export const OVERLAY_KINDS = ['front', 'advance', 'held', 'zone'];
 export const DONATION_TYPES = ['link', 'address', 'qr'];
 
 const MAX_OVERLAYS = 200;
@@ -43,14 +43,17 @@ function sanitizePoints(points) {
   return clean;
 }
 
-/** 线（front / advance）至少 2 个点，区域（zone）至少 3 个点；点的顺序是 [纬度, 经度]。 */
+/** 线（front / advance）至少 2 个点，占领区（held）和区域（zone）至少 3 个点；占领区还必须写明占领方，否则没法上色。 */
+export const validShape = ({ kind, faction }, points) => points.length >= (kind === 'held' || kind === 'zone' ? 3 : 2) && (kind !== 'held' || FACTION_IDS.includes(faction));
+
+/** 点的顺序是 [纬度, 经度]。 */
 export function sanitizeOverlays(raw) {
   const overlays = [];
   for (const [index, item] of (Array.isArray(raw?.overlays) ? raw.overlays : []).entries()) {
     if (overlays.length >= MAX_OVERLAYS) break;
     if (!OVERLAY_KINDS.includes(item?.kind)) continue;
     const points = sanitizePoints(item.points);
-    if (!points || points.length < (item.kind === 'zone' ? 3 : 2)) continue;
+    if (!points || !validShape(item, points)) continue;
     const asOf = Date.parse(item.asOf);
     overlays.push({
       id: text(String(item.id ?? ''), 80) || `overlay-${index}`,

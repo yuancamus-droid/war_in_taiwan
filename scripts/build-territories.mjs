@@ -76,6 +76,8 @@ for (const [code, faction] of Object.entries(FACTION_BY_CODE)) {
       const { midLon, midLat, size } = bounds(rings[0]);
       // 美国只保留夏威夷；本土和阿拉斯加不在这张图的范围内。
       if (code === 'USA' && (midLat > 30 || midLon > 215)) continue;
+      // 钓鱼岛一带不着色，免得被当成立场；test/territories.test.js 守着这一条。
+      if (midLat > 25.5 && midLat < 26.1 && midLon > 123.3 && midLon < 124.7) continue;
       // 澳大利亚的亚南极岛屿不需要。
       if (midLat < -45 || size < MIN_SIZE) continue;
       const outer = simplify(rings[0]);

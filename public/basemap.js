@@ -1,68 +1,105 @@
-// 底图：给 Esri 深灰底图重新上色（海面深蓝、陆地灰绿），并提供卫星影像作为备选。
+// 底图：地形图（平原浅黄、山地绿色，海面透明，露出下面的水深颜色）和卫星影像。
 import { el } from './format.js';
 import { t } from './i18n.js';
+import { canRead, imageryTiles } from './tiles.js';
 
 const L = window.L;
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const STORAGE_KEY = 'tsm.basemap';
-const FILTER_ID = 'basemap-recolor';
-const SVG_NS = 'http://www.w3.org/2000/svg';
+const TILE = 256;
+const COAST = [58, 92, 104];
+const LOWLAND = [244, 240, 200];
+// 自然地形图只到 8 级，再放大就取上一级瓦片里对应的一小块拉大。
+const PHYSICAL_ZOOM = 8;
+// 影像能看清街道；地形瓦片只到 RELIEF_ZOOM 级，再放大一级就开始糊。
+const MAX_ZOOM = { terrain: 14, satellite: 17 };
+export const RELIEF_ZOOM = 13;
 
-// 原始瓦片是近乎同色的深灰：实测海面亮度约 35，陆地 56 到 78，道路和城区更亮，两者之间没有其他像素。
-// 这里按亮度把每一档映射到新的颜色：[原始亮度 0-255, 新颜色 RGB]，中间线性过渡。
-// 配色目标：海面与陆地的亮度对比度（WCAG 算法）不低于 3。第一版只有 1.76，实际看上去仍是一片暗色。
-const SEA = [9, 26, 48];
-const LAND = [108, 114, 98];
-const STOPS = [
-  [0, SEA],
-  [44, SEA],
-  [50, [168, 182, 172]], // 海陆交界的过渡像素提亮，形成一条细的海岸线
-  [56, LAND],
-  [66, LAND],
-  [72, [118, 124, 108]],
-  [78, [130, 136, 120]],
-  [100, [166, 170, 156]],
-  [160, [214, 217, 206]],
-  [255, [214, 217, 206]],
-];
-
-function tableValues(channel) {
-  const values = [];
-  for (let level = 0; level <= 255; level += 5) {
-    const upper = STOPS.findIndex(([at]) => at >= level);
-    const [x1, c1] = STOPS[upper];
-    const [x0, c0] = STOPS[Math.max(0, upper - 1)];
-    const mix = x1 === x0 ? 0 : (level - x0) / (x1 - x0);
-    values.push(((c0[channel] + (c1[channel] - c0[channel]) * mix) / 255).toFixed(3));
-  }
-  return values.join(' ');
-}
-
-/** 在页面里放一个不可见的 SVG 滤镜，供深色底图的瓦片引用。 */
-function installFilter() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('width', '0');
-  svg.setAttribute('height', '0');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.style.position = 'absolute';
-  const filter = document.createElementNS(SVG_NS, 'filter');
-  filter.id = FILTER_ID;
-  // 默认在线性 RGB 下计算，颜色会对不上；这里按 sRGB 数值直接映射。
-  filter.setAttribute('color-interpolation-filters', 'sRGB');
-  const transfer = document.createElementNS(SVG_NS, 'feComponentTransfer');
-  ['R', 'G', 'B'].forEach((name, channel) => {
-    const func = document.createElementNS(SVG_NS, `feFunc${name}`);
-    func.setAttribute('type', 'table');
-    func.setAttribute('tableValues', tableValues(channel));
-    transfer.append(func);
+const loadTile = (path, zoom, x, y) =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    // 瓦片服务器允许跨域读取，画布才能取到像素。
+    image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('瓦片加载失败'));
+    // blankTile=false：没有图时回 404，而不是一张写着“暂无数据”的灰图，那会被当成陆地。
+    image.src = ESRI + '/' + path + '/MapServer/tile/' + zoom + '/' + y + '/' + x + '?blankTile=false';
   });
-  filter.append(transfer);
-  svg.append(filter);
-  document.body.append(svg);
+
+/** 地形瓦片。深海一带 11 级以上没有图，取上一级里对应的四分之一放大。 */
+export const loadRelief = (zoom, x, y) =>
+  loadTile('World_Shaded_Relief', zoom, x, y).catch(async (error) => {
+    if (zoom <= 10) throw error;
+    const wider = await loadRelief(zoom - 1, x >> 1, y >> 1);
+    const canvas = el('canvas', { width: TILE, height: TILE });
+    canvas.getContext('2d').drawImage(wider, ((x % 2) * TILE) / 2, ((y % 2) * TILE) / 2, TILE / 2, TILE / 2, 0, 0, TILE, TILE);
+    return canvas;
+  });
+
+/** 地形瓦片里第 i 个像素有几分是陆地。红减蓝：海面约 -59，陆地不低于 0，中间是岸线。 */
+export const landShare = (data, i) => Math.min(1, Math.max(0, (data[i] - data[i + 2] + 45) / 34));
+
+/**
+ * 画一张陆地瓦片，海面留空。
+ * @param {HTMLImageElement | HTMLCanvasElement} relief 地形瓦片：没有文字，海面是一种纯蓝，用来分海陆和补山影
+ * @param {HTMLImageElement | null} colour 自然地形瓦片；取不到时整块用平原的颜色
+ */
+function paintLand(canvas, relief, colour, x, y, up) {
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  let colours = null;
+  if (colour) {
+    const part = TILE / 2 ** up;
+    pen.drawImage(colour, (x % 2 ** up) * part, (y % 2 ** up) * part, part, part, 0, 0, TILE, TILE);
+    colours = pen.getImageData(0, 0, TILE, TILE).data;
+  }
+  pen.drawImage(relief, 0, 0, TILE, TILE);
+  const picture = pen.getImageData(0, 0, TILE, TILE);
+  const { data } = picture;
+  for (let i = 0; i < data.length; i += 4) {
+    const land = landShare(data, i);
+    // 海面占了一大半，直接留空，省一半时间。
+    if (land === 0) {
+      data[i + 3] = 0;
+      continue;
+    }
+    const coast = 1 - Math.abs(2 * land - 1);
+    // 两套瓦片的岸线对不齐，岸边落在对方海里的像素补成平原色。
+    const known = colours && colours[i] - colours[i + 2] > -40;
+    // 自然地形图自带山影，拉大后会糊，才用地形瓦片补上；平地的亮度约 211。
+    const shade = up || !known ? Math.min(1.08, data[i + 1] / 211) ** 1.6 : 1;
+    for (let c = 0; c < 3; c += 1) {
+      const base = (known ? colours[i + c] : LOWLAND[c]) * shade;
+      data[i + c] = base + (COAST[c] - base) * coast;
+    }
+    data[i + 3] = 255 * Math.min(1, land * 2);
+  }
+  pen.putImageData(picture, 0, 0);
 }
 
-const tiles = (path, options) => L.tileLayer(`${ESRI}/${path}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16, ...options });
-const ESRI_LINK = '<a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a>';
+const TerrainLand = L.GridLayer.extend({
+  createTile({ x, y, z }, done) {
+    const canvas = el('canvas', { width: TILE, height: TILE });
+    if (!canRead) {
+      // 分不出海陆，瓦片留空，露出下面自带的陆地轮廓。
+      canvas.complete = true;
+      setTimeout(done, 0, null, canvas);
+      return canvas;
+    }
+    // 高分屏取大一级的瓦片，缩一半显示（见 setupBasemaps）。
+    const zoom = z + this.options.zoomOffset;
+    const up = Math.max(0, zoom - PHYSICAL_ZOOM);
+    Promise.all([loadRelief(zoom, x, y), loadTile('World_Physical_Map', zoom - up, x >> up, y >> up).catch(() => null)]).then(
+      ([relief, colour]) => {
+        paintLand(canvas, relief, colour, x, y, up);
+        // Leaflet 按 img 的 complete 判断瓦片是否已载入；画布没有这个属性，缺了它缩放时会先闪白。
+        canvas.complete = true;
+        done(null, canvas);
+      },
+      (error) => done(error, canvas),
+    );
+    return canvas;
+  },
+});
 
 function savedChoice() {
   try {
@@ -72,39 +109,44 @@ function savedChoice() {
   }
 }
 
+/** 每批瓦片载入后，报告视野里有几张没取到。偶尔缺一张和整个服务连不上，要分开处理。 */
+function watchTiles(layer, report) {
+  const tiles = new Map();
+  let zoom = 0;
+  const key = ({ x, y, z }) => x + '/' + y + '/' + z;
+  layer.on('tileload tileerror', ({ type, coords, tile }) => {
+    // 已经撤走的瓦片这时才失败，不算。
+    if (!tile.isConnected) return;
+    zoom = coords.z;
+    tiles.set(key(coords), { z: coords.z, ok: type === 'tileload' });
+  });
+  layer.on('tileunload', ({ coords }) => tiles.delete(key(coords)));
+  // 刚缩放完，上一级的旧瓦片还没撤走，不算在内。
+  layer.on('load', () => {
+    const current = [...tiles.values()].filter(({ z }) => z === zoom);
+    report(current.filter(({ ok }) => !ok).length, current.length);
+  });
+}
+
 /**
  * @param {object} map Leaflet 地图
- * @param {{onTileError: () => void}} handlers
+ * @param {{onTiles: (failed: boolean) => void, onChange: (id: string) => void}} handlers
  */
-export function setupBasemaps(map, { onTileError }) {
-  installFilter();
-  // 地名标注单独放一层，位于阵营着色之上，免得地名被颜色盖住。
-  const labelPane = map.createPane('labels');
-  labelPane.style.zIndex = '300';
-  labelPane.style.pointerEvents = 'none';
-
-  const darkBase = tiles('Canvas/World_Dark_Gray_Base', { zIndex: 1, attribution: `Tiles &copy; ${ESRI_LINK} &mdash; Esri, DeLorme, NAVTEQ` });
-  // 图层每次加入地图都会新建容器，所以在 add 事件里挂滤镜。
-  darkBase.on('add', () => {
-    darkBase.getContainer().style.filter = `url(#${FILTER_ID})`;
+export function setupBasemaps(map, { onTiles, onChange }) {
+  const fine = L.Browser.retina ? 1 : 0;
+  const land = new TerrainLand({ className: 'tiles-terrain', maxZoom: 17, maxNativeZoom: RELIEF_ZOOM - fine, tileSize: TILE / 2 ** fine, zoomOffset: fine, attribution: 'US National Park Service' });
+  const imagery = imageryTiles();
+  // 有一张陆地瓦片取不到，就把自带的陆地轮廓垫在下面补上；过半取不到才提示。重新取到后两样都自动撤掉。
+  watchTiles(land, (failed, total) => {
+    map.getContainer().dataset.land = failed || !canRead ? 'fallback' : 'tiles';
+    onTiles(failed * 2 > total);
   });
-  const imagery = tiles('World_Imagery', {
-    zIndex: 1,
-    className: 'tiles-imagery',
-    attribution: `Tiles &copy; ${ESRI_LINK} &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community`,
-  });
-  for (const layer of [darkBase, imagery]) layer.once('tileerror', onTileError);
+  watchTiles(imagery, (failed, total) => onTiles(failed * 2 > total));
+  // 头一批瓦片到齐之前也先垫上：网慢的时候，陆地不能是空的。
+  map.getContainer().dataset.land = 'fallback';
+  const basemaps = { terrain: land, satellite: imagery };
 
-  // 地名标注是单独的透明图层，叠在底图之上。
-  const basemaps = {
-    dark: L.layerGroup([darkBase, tiles('Canvas/World_Dark_Gray_Reference', { pane: 'labels', className: 'tiles-labels' })]),
-    satellite: L.layerGroup([imagery, tiles('Reference/World_Boundaries_and_Places', { pane: 'labels' })]),
-  };
-
-  const buttons = {
-    dark: el('button', { type: 'button' }),
-    satellite: el('button', { type: 'button' }),
-  };
+  const buttons = { terrain: el('button', { type: 'button' }), satellite: el('button', { type: 'button' }) };
   const box = el('div', { class: 'basemap-switch', role: 'group' }, Object.values(buttons));
   let current = null;
 
@@ -113,7 +155,12 @@ export function setupBasemaps(map, { onTileError }) {
     if (current) map.removeLayer(basemaps[current]);
     current = id;
     basemaps[id].addTo(map);
+    map.getContainer().dataset.basemap = id;
+    map.setMaxZoom(MAX_ZOOM[id]);
+    // 道路只画在地形图上，不画在影像上（roads.js）。
+    map.fire('baselayerchange');
     for (const [key, button] of Object.entries(buttons)) button.setAttribute('aria-pressed', String(key === id));
+    onChange(id);
     try {
       localStorage.setItem(STORAGE_KEY, id);
     } catch {
@@ -123,7 +170,7 @@ export function setupBasemaps(map, { onTileError }) {
 
   function refreshLabels() {
     box.setAttribute('aria-label', t('basemap.label'));
-    buttons.dark.textContent = t('basemap.dark');
+    buttons.terrain.textContent = t('basemap.terrain');
     buttons.satellite.textContent = t('basemap.satellite');
   }
 
@@ -136,7 +183,7 @@ export function setupBasemaps(map, { onTileError }) {
   };
   control.addTo(map);
   refreshLabels();
-  select(savedChoice() === 'satellite' ? 'satellite' : 'dark');
+  select(savedChoice() === 'satellite' ? 'satellite' : 'terrain');
 
   return { refreshLabels };
 }

@@ -1,78 +1,181 @@
-/* 地图、标记、弹窗与图例 */
-.map-wrap { position: relative; min-width: 0; background: #05080f; }
-/* 背景用海面的颜色，瓦片加载前后看起来一致。 */
-#map { position: absolute; inset: 0; background: #091a30; font: inherit; }
+/* 图幅：图框、地形、标记、战线、地名、弹窗 */
+/* 地图占第一行，窄屏上的简要图例占第二行，图下的一行说明占第三行。 */
+.map-wrap { --band: 6px; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; }
+/* 黑白格图框：印刷地图的样子，只有一圈，没有数字。 */
+.map-wrap::before, #map { position: absolute; grid-area: 1 / 1 / 2 / 2; }
+.map-wrap::before {
+  --cells: var(--ink) 0 40px, var(--paper) 40px 80px;
+  content: ''; inset: 0; border: 1px solid var(--ink);
+  background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 10px) calc(100% - 10px) no-repeat, repeating-linear-gradient(90deg, var(--cells)) top / 100% 5px no-repeat, repeating-linear-gradient(90deg, var(--cells)) bottom / 100% 5px no-repeat, repeating-linear-gradient(var(--cells));
+}
+/* 键盘焦点框画在图框上：画在里面会被各图层盖住。 */
+#map { inset: var(--band); background: #86bfdb; font: inherit; outline-offset: 1px; }
+#map[data-basemap='satellite'] { background: #0b2233; }
+/* 上下顺序：接点击的透明层、基地、战线、地名、事件（Leaflet 的标记层，600）。道路在 300（roads.js）。 */
+.leaflet-hits-pane { z-index: 435; }
+.leaflet-bases-pane { z-index: 440; }
+.leaflet-fronts-pane { z-index: 450; }
+.leaflet-labels-pane { z-index: 470; }
+/* 浏览器点击后给线条画的方框。 */
+.leaflet-hits-pane path:focus { outline: none; }
 
-.leaflet-container a { color: var(--accent); }
-.leaflet-bar a, .leaflet-bar a:hover {
-  background: var(--surface); color: var(--text); border-bottom-color: var(--border);
-}
-.leaflet-bar { border: 1px solid var(--border) !important; border-radius: 8px; overflow: hidden; }
-.leaflet-control-attribution { background: rgb(13 20 34 / 0.8) !important; color: var(--muted) !important; font-size: 10px; }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip {
-  background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
-}
-.leaflet-popup-content-wrapper { border-radius: var(--radius); }
-.leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.5; }
-.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
-.leaflet-tooltip.line-label {
-  background: transparent; border: 0; box-shadow: none; color: var(--muted); font-size: 11px; letter-spacing: 0.08em;
-}
-.leaflet-tooltip.line-label::before { display: none; }
+/* 事件：品红 */
+.event-mark { overflow: visible; }
+.event-mark :is(circle, polygon) { fill: var(--magenta); stroke: var(--magenta); stroke-width: 2; }
+.event-mark[data-sev='1'] circle { fill: var(--paper); stroke-width: 3; }
+.ev-marker { position: relative; }
+/* 图钉画得小，点击范围用透明边补足。 */
+.ev-marker::before { content: ''; position: absolute; inset: -4px -5px 0; }
+.event-pin { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.pin-halo { fill: #fff; stroke: #fff; stroke-width: 3.4; stroke-linejoin: round; }
+.pin-body { fill: var(--magenta); }
+.event-pin[data-sev='1'] .pin-body .pin-head { fill: #fff; stroke: var(--magenta); stroke-width: 2; }
+.event-pin text { fill: #fff; font-family: var(--figures); font-size: 13px; }
+.event-pin[data-sev='1'] text { fill: var(--magenta); }
+.event-pin[data-sev='3'] text { font-size: 14px; }
+/* 一小时内的新报道：右上角多一个小点，出现时跳一下。 */
+.pin-fresh { fill: var(--magenta); stroke: #fff; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: pop 0.6s ease-out 0.4s backwards; }
+@keyframes pop { from { transform: scale(0); } 65% { transform: scale(1.7); } to { transform: none; } }
 
-.popup h3 { margin: 0 0 2px; font-size: 14px; }
-.popup .popup-sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
-.popup li { padding: 6px 0; border-top: 1px solid var(--border); }
-.popup li a { text-decoration: none; }
+/* 基地：白底，所属方颜色的圈和类型符号。尺寸随缩放级别变，与 map.js 的 unitPx 一致；外框是点击范围。 */
+.unit-hit { display: grid; place-items: center; }
+.unit-marker { display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--side); border-radius: 50%; background: #fff; color: var(--side); }
+.unit-marker .unit-mark { width: 10px; height: 10px; }
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .unit-hit .unit-marker { width: 9px; height: 9px; border-color: #fff; background: var(--side); }
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .unit-hit .unit-mark { display: none; }
+#map:is([data-zoom='8'], [data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .unit-hit .unit-marker { width: 20px; height: 20px; }
+#map:is([data-zoom='8'], [data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .unit-hit .unit-mark { width: 13px; height: 13px; }
+.leaflet-marker-icon:hover { z-index: 9999 !important; }
+
+/* 地名：陆上用正体，水域用蓝色左斜宋体（中文制图惯例）或斜体（西文惯例）。白边要够宽，绿色山地上才读得清。 */
+.map-town, .map-spread, .median-label { --halo: #fff; position: absolute; white-space: nowrap; text-shadow: 1px 1px 0 var(--halo), -1px 1px 0 var(--halo), 1px -1px 0 var(--halo), -1px -1px 0 var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo), 0 0 5px var(--halo); }
+.map-town { font-size: 13px; font-weight: 600; line-height: 16px; color: var(--ink); }
+.map-town-dot { position: absolute; width: 5px; height: 5px; margin: -2.5px; border: 1.2px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.map-spread { transform: translate(-50%, -50%) rotate(var(--turn, 0rad)); }
+.map-spread.water { --halo: rgb(255 255 255 / 0.35); font-family: 'Chart Water', 'Songti SC', 'SimSun', serif; font-size: 25px; color: #1d5c80; transform: translate(-50%, -50%) skewX(14deg); }
+.map-spread.land { font-family: var(--title); font-size: 26px; color: #4a2f0c; -webkit-text-stroke: 0.5px currentColor; }
+:lang(en) .map-spread.water { font-family: var(--figures); font-style: italic; font-size: 19px; letter-spacing: 0.28em; transform: translate(-50%, -50%) rotate(var(--turn)); }
+:lang(en) .map-spread.land { font-family: var(--figures); font-size: 17px; letter-spacing: 0.26em; text-transform: uppercase; }
+.event-area { opacity: 0.75; }
+/* 放到看得清街道时，45 公里的圈只剩一段说不清的弧线。 */
+#map[data-near] .event-area { display: none; }
+.median-line { stroke: var(--ink); opacity: 0.75; }
+.median-label { font-size: 12px; color: var(--ink); transform: translate(-50%, -50%) rotate(var(--turn)) translateY(-11px); }
+/* 战线等标绘的名称：字和框用线的颜色，看得出是谁的。这一层不接点击，只有标签例外。 */
+.map-tag { position: absolute; margin: 0; padding: 0 6px; border: 1px solid currentColor; background: var(--paper); font-size: 12px; font-weight: 600; line-height: 19px; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+@media (hover: hover) { .map-tag:hover { background: var(--shoal); } }
+[data-basemap='satellite'] :is(.map-town, .map-spread, .median-label) { --halo: #06141d; color: #fff; }
+[data-basemap='satellite'] .median-line { stroke: #fff; }
+[data-basemap='satellite'] .event-area { stroke: #ffb3dc; stroke-width: 1.6; }
+/* Leaflet 给 SVG 图层常设 will-change，Chrome 会一直留着缩放动画里放大过的图。从远景跳回来再飞到近处，就超出显存上限，两侧栏画不出来。 */
+svg.leaflet-zoom-animated { will-change: auto; }
+/* 非整数的显示比例下，相邻瓦片的接缝会透出底色：瓦片都是画布，让它们相加。Leaflet 让 Safari 不做平滑，高分屏上道路和路名会成锯齿，改回来。 */
+.leaflet-container canvas.leaflet-tile { mix-blend-mode: plus-lighter; image-rendering: auto; }
+/* 原图偏灰，调亮调艳一点。 */
+.tiles-terrain { filter: saturate(1.28) brightness(1.05); }
+/* 海面深浅只是示意，边界抹匀成渐变；放大后数据太粗，逐级淡掉。 */
+.leaflet-depths-pane > svg { filter: blur(7px); }
+#map:is([data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-depths-pane > svg { filter: blur(22px); }
+#map[data-zoom='9'] .leaflet-depths-pane { opacity: 0.6; }
+#map:is([data-zoom='10'], [data-zoom='11']) .leaflet-depths-pane { opacity: 0.3; }
+#map[data-near] .leaflet-depths-pane { display: none; }
+
+/* 势力色带：地形图上压在陆地瓦片下面，只露出贴着真实岸线的外侧。整层一起调淡，相邻岛屿的色带叠住时才不会发黑。 */
+.leaflet-land-pane { z-index: 155; }
+.leaflet-territories-pane { z-index: 160; opacity: 0.7; }
+.territory { stroke-width: 5px; }
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .territory { stroke-width: 5px; }
+/* 放大后色带与真实岸线对不齐，像海里多了一条线，就不画了。 */
+#map:is([data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-territories-pane { display: none; }
+/* 卫星影像不透明，色带改画在影像上面，收成一条边线。 */
+#map[data-basemap='satellite'] .leaflet-territories-pane { z-index: 250; }
+#map[data-basemap='satellite'] .territory { stroke-width: 3px; }
+/* 色块：陆地和占领区按所属方整块上色，压在地形上面，山影仍透得出来。关掉后只剩占领区，画得淡些。
+   浓淡用 filter 写：写成 opacity 时，WebKit（Safari 的内核）在缩小地图后会把一大片色块切掉。 */
+.leaflet-blocks-pane { z-index: 240; filter: opacity(0.5); }
+#map:is([data-blocks='off'], [data-basemap='satellite']) .leaflet-blocks-pane { filter: opacity(0.35); }
+/* 在影像上看街道时，色要更淡。 */
+#map[data-basemap='satellite'][data-near] .leaflet-blocks-pane { filter: opacity(0.18); }
+#map[data-basemap='satellite'][data-near='street'] .leaflet-blocks-pane { filter: opacity(0.07); }
+/* 地形先褪色，黄绿底色才不会把两方的颜色带脏；海面调浅，蓝色的一方在海里才分得出来。 */
+#map[data-blocks='on'] .tiles-terrain { filter: saturate(0.2) brightness(1.1); }
+#map[data-blocks='on'][data-basemap='terrain'] { background: #9ccde1; }
+/* 整块都有颜色了，色带就收窄；放大后小岛自己看得见颜色，不再需要色带。 */
+#map[data-blocks='on'][data-basemap='terrain'] .territory { stroke-width: 4px; }
+#map[data-blocks='on']:is([data-zoom='8'], [data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-territories-pane { display: none; }
+/* 自带的陆地轮廓：平时藏着，有瓦片取不到时垫在下面补上。 */
+.territory-land { display: none; fill: var(--land); stroke: #5c5034; stroke-width: 1px; }
+#map[data-land='fallback'] .territory-land { display: inline; }
+#map[data-land='fallback'][data-blocks='on'] .territory-land { fill: #f4f2ea; }
+#map[data-basemap='satellite'] .leaflet-land-pane { display: none; }
+/* 瓦片取不到的远景里，没有轮廓数据的国家会露出越过岸线的浅水色，看着像海，所以不画浅水。 */
+#map[data-land='fallback']:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .leaflet-depths-pane { display: none; }
+
+/* 远景里收起大致海空域的圈，不然会挤成一团。 */
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .event-area { display: none; }
+/* 战线也收细，箭头缩小，不然会盖住整个台湾。 */
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .line-casing { stroke-width: 6px; }
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .line-core { stroke-width: 3.5px; }
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .overlay-arrow { transform: scale(0.5); }
+
+/* 控件 */
+.leaflet-top.leaflet-left { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; max-width: calc(100% - 60px); }
+.leaflet-top.leaflet-left > * { margin: 0 !important; pointer-events: auto; }
+.basemap-switch, .view-buttons { display: flex; }
+.view-buttons { gap: 8px; }
+.basemap-switch button { min-height: 30px; padding: 0 12px; border: 1px solid var(--ink); background: var(--paper); font-size: 13px; cursor: pointer; }
+.basemap-switch button + button { border-left: 0; }
+@media (hover: hover) { .basemap-switch button:hover { background: var(--shoal); } }
+.basemap-switch button[aria-pressed='true'] { background: var(--sea); color: var(--paper); }
+.leaflet-container a { color: var(--water); }
+.leaflet-bar { border: 1px solid var(--ink) !important; border-radius: 0; box-shadow: none; }
+.leaflet-bar a { background: var(--paper); color: var(--ink); border-bottom-color: var(--ink); border-radius: 0 !important; }
+/* 浏览器只放大文字时，按钮跟着长高。 */
+.leaflet-container .leaflet-bar a { width: 30px; height: auto; min-height: 30px; line-height: 1.3; }
+@media (hover: hover) { .leaflet-bar a:hover { background: var(--shoal); } }
+.scale { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 10px !important; font-family: var(--figures); font-size: 14px; line-height: 1; white-space: nowrap; }
+.scale-bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 7px; border: 1px solid var(--ink); background: #fff; }
+.scale-bar i:nth-child(odd) { background: var(--ink); }
+.scale-end { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+[data-basemap='satellite'] .scale-bar { border-color: #fff; }
+[data-basemap='satellite'] .scale-end { color: #fff; text-shadow: 0 0 2px #06141d, 0 0 4px #06141d; }
+
+/* 弹窗，和鼠标停在标绘上时出现的名称 */
+.overlay-tip { padding: 1px 7px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); }
+.overlay-tip::before, .leaflet-container:has(.leaflet-popup) .overlay-tip { display: none; }
+@media (hover: none) { .overlay-tip { display: none; } }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--paper); color: var(--ink); border-radius: 0; box-shadow: 0 0 0 1px var(--ink); }
+.leaflet-popup-tip { box-shadow: 1px 1px 0 0 var(--ink); }
+.leaflet-popup-content { margin: 12px 16px 14px; font-size: 13px; line-height: 1.5; }
+.leaflet-container a.leaflet-popup-close-button { top: 6px; right: 6px; width: 28px; height: 28px; font-size: 20px; line-height: 26px; color: var(--ink); }
+.popup h3 { padding-right: 24px; font: 600 16px/1.35 inherit; font-family: inherit; font-weight: 600; font-size: 16px; letter-spacing: 0; }
+.leaflet-popup-content .popup p { margin: 0; }
+.popup .popup-sub { color: var(--ink-2); }
+.popup .popup-kind { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px !important; font-weight: 600; }
+.popup ul { margin-top: 8px; border-top: 2px solid var(--ink); }
+.popup li { padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.popup li a { color: var(--ink); text-decoration: none; }
 .popup li a:hover { text-decoration: underline; }
-.popup li span { display: block; color: var(--muted); font-size: 11px; }
-.popup button {
-  margin-top: 8px; width: 100%; padding: 6px; border-radius: 6px; cursor: pointer;
-  background: var(--surface-2); border: 1px solid var(--border);
-}
+.popup li span { display: block; color: var(--ink-2); }
+.popup .button { width: 100%; margin-top: 12px; }
+.popup-asof { margin: 6px 0 !important; font-weight: 600; color: var(--magenta); }
+.popup .popup-caveat { margin-top: 8px !important; }
+.overlay-arrow { position: absolute; overflow: visible; }
+.overlay-arrow path { fill: currentColor; stroke: #fff; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }
 
-/* 事件标记：颜色表示烈度，数字表示该地点的事件数 */
-.ev-marker {
-  width: 26px; height: 26px; border-radius: 50%;
-  display: grid; place-items: center;
-  background: var(--sev); color: #0b0f18; font-size: 11px; font-weight: 700;
-  border: 2px solid #05080f; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sev) 45%, transparent);
-}
-.ev-marker[data-sev='1'] { --sev: var(--sev-1); color: #fff; }
-.ev-marker[data-sev='2'] { --sev: var(--sev-2); }
-.ev-marker[data-sev='3'] { --sev: var(--sev-3); color: #fff; }
-.ev-marker.is-fresh::after {
-  content: ''; position: absolute; inset: -2px; border-radius: 50%;
-  border: 2px solid var(--sev); animation: pulse 2s ease-out infinite;
-}
-@keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.4); opacity: 0; } }
+/* 简要图例：只在图例表收起来的窄屏上出现 */
+.legend { display: none; grid-row: 2; padding: 7px var(--band) 0; }
+.legend summary { display: none; }
+.legend .symbols { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 2px 14px; font-size: 12px; }
+/* 地图下的一行：左边是说明，点开是全文，放大后多一句位置不准的提醒；右边是图源要求一直看得见的署名，尽量小。 */
+.map-foot { grid-row: 3; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 4px var(--band) 5px; color: var(--ink-2); }
+.map-note { font-size: 12px; line-height: 1.4; }
+#open-notes { position: relative; padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.map-note.is-near { font-weight: 600; color: var(--magenta); }
+#map:not([data-near]) ~ .map-foot .is-near { display: none; }
+#map-credit { margin-left: auto; font-size: 10px; line-height: 14px; }
+#map-credit .leaflet-control-attribution { margin: 0; padding: 0; background: none; color: inherit; font-size: inherit; line-height: inherit; }
+#map-credit a { color: inherit; }
 
-/* 单位标记：颜色表示所属方，文字表示类型 */
-.unit-marker {
-  width: 20px; height: 20px; border-radius: 5px;
-  display: grid; place-items: center;
-  background: #0b1220; color: var(--side); border: 1.5px solid var(--side);
-  font-size: 11px; font-weight: 700; line-height: 1;
-}
-.unit-marker[data-faction='pla'] { --side: var(--pla); }
-.unit-marker[data-faction='roc'] { --side: var(--roc); }
-.unit-marker[data-faction='us'] { --side: var(--us); }
-.unit-marker[data-faction='jp'] { --side: var(--jp); }
-
-.legend {
-  position: absolute; left: 12px; bottom: 12px; z-index: 500;
-  display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100% - 80px);
-  padding: 8px 12px; border-radius: var(--radius);
-  background: rgb(13 20 34 / 0.88); border: 1px solid var(--border);
-  font-size: 11px; color: var(--muted); backdrop-filter: blur(6px);
-}
-.legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-.legend i.sq { border-radius: 3px; background: transparent; border: 1.5px solid var(--c); }
-
-.banner {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 600;
-  max-width: min(560px, calc(100% - 24px));
-  padding: 8px 14px; border-radius: 8px; font-size: 12px; line-height: 1.5;
-  background: #3b1d12; border: 1px solid #9a4a1c; color: #fed7aa;
-}
+/* 让到按钮下面。 */
+.update-notice { position: absolute; top: calc(var(--band) + 104px); left: 50%; z-index: 1100; transform: translateX(-50%); }

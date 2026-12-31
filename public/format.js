@@ -29,6 +29,16 @@ export function el(tag, props = {}, children = []) {
   return node;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** 创建 SVG 节点；children 里的字符串同样只作为文本插入。 */
+export function svg(tag, attributes = {}, children = []) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  node.append(...children);
+  return node;
+}
+
 const pad = (value) => String(value).padStart(2, '0');
 
 /** “5 分钟前”这样的相对时间。 */

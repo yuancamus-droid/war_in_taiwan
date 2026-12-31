@@ -46,6 +46,9 @@ test('validateAnalysis 丢弃没有依据、坐标越界或格式不对的标绘
         overlay({ evidenceIds: ['a1', 'c3', 'a1'] }),
         overlay({ kind: 'front', points: line, evidenceIds: ['b2', 'c3'], faction: 'none', confidence: 'certain' }),
         overlay({ kind: 'front', points: line, evidenceIds: ['a1'] }),
+        overlay({ kind: 'held', evidenceIds: ['a1', 'b2'] }),
+        overlay({ kind: 'held', evidenceIds: ['a1'] }),
+        overlay({ kind: 'held', evidenceIds: ['a1', 'b2'], faction: 'none' }),
         overlay({ evidenceIds: ['zz9'] }),
         overlay({ evidenceIds: [] }),
         overlay({ points: [point(25, 121), point(25, 121.3)] }),
@@ -57,8 +60,8 @@ test('validateAnalysis 丢弃没有依据、坐标越界或格式不对的标绘
     },
     EVENTS,
   );
-  assert.equal(result.overlays.length, 2);
-  assert.equal(result.dropped, 8);
+  assert.deepEqual(result.overlays.map(({ kind }) => kind), ['zone', 'front', 'held'], '占领区要有两条依据，还要写明占领方');
+  assert.equal(result.dropped, 10);
   const [zone, front] = result.overlays;
   assert.equal(zone.origin, 'ai');
   assert.deepEqual(zone.points, [[25, 121], [25, 121.3], [24.8, 121.2]]);

@@ -24,7 +24,7 @@ function methodRow(method) {
     body = el('img', { class: 'donate-qr', src: method.value, alt: t('donate.qrAlt', { label }) });
   } else {
     const code = el('code', { text: method.value });
-    const copy = el('button', { class: 'button button-ghost', type: 'button', text: t('action.copy') });
+    const copy = el('button', { class: 'button button-plain', type: 'button', text: t('action.copy') });
     copy.addEventListener('click', async () => {
       if (!(await copyText(method.value, code))) return;
       copy.textContent = t('action.copied');
@@ -47,7 +47,7 @@ export function setupDonation({ button, dialog }) {
   let signature = '';
 
   function build() {
-    const close = el('button', { class: 'button button-ghost', type: 'button', text: t('action.close') });
+    const close = el('button', { class: 'button button-plain', type: 'button', text: t('action.close') });
     close.addEventListener('click', () => dialog.close());
     let content;
     if (donation) {

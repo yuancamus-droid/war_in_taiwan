@@ -27,6 +27,9 @@ test('sanitizeOverlays 校验类型、点数和坐标', () => {
       { id: 'f1', kind: 'front', faction: 'pla', name: '战线', nameEn: 'Front', asOf: '2027-01-01T08:00:00+08:00', source: '来源', sourceUrl: 'https://example.com/a', points: line },
       { kind: 'zone', points: [[24, 120], [24, 121], [23, 121]], faction: 'nobody', sourceUrl: 'javascript:alert(1)', asOf: 'yesterday' },
       { kind: 'zone', points: line },
+      { kind: 'held', points: [[24, 120], [24, 121], [23, 121]] },
+      { kind: 'held', faction: 'pla', points: line },
+      { kind: 'held', faction: 'pla', points: [[24, 120], [24, 121], [23, 121]] },
       { kind: 'front', points: [[24.9, 121.1]] },
       { kind: 'front', points: [[24.9, 121.1], [200, 300]] },
       { kind: 'front', points: [[24.9, 121.1], [24.7]] },
@@ -35,7 +38,7 @@ test('sanitizeOverlays 校验类型、点数和坐标', () => {
       'garbage',
     ],
   });
-  assert.equal(overlays.length, 2);
+  assert.deepEqual(overlays.map(({ kind }) => kind), ['front', 'zone', 'held']);
   assert.deepEqual(overlays[0], {
     id: 'f1', kind: 'front', faction: 'pla', name: '战线', nameEn: 'Front', note: '', noteEn: '',
     asOf: '2027-01-01T00:00:00.000Z', source: '来源', sourceUrl: 'https://example.com/a', points: line,
