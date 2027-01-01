@@ -71,19 +71,19 @@
 svg.leaflet-zoom-animated { will-change: auto; }
 /* 非整数的显示比例下，相邻瓦片的接缝会透出底色：瓦片都是画布，让它们相加。Leaflet 让 Safari 不做平滑，高分屏上道路和路名会成锯齿，改回来。 */
 .leaflet-container canvas.leaflet-tile { mix-blend-mode: plus-lighter; image-rendering: auto; }
-/* 原图偏灰，调亮调艳一点。 */
-.tiles-terrain { filter: saturate(1.28) brightness(1.05); }
 /* 海面深浅只是示意，边界抹匀成渐变；放大后数据太粗，逐级淡掉。 */
-.leaflet-depths-pane > svg { filter: blur(7px); }
-#map:is([data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-depths-pane > svg { filter: blur(22px); }
-#map[data-zoom='9'] .leaflet-depths-pane { opacity: 0.6; }
-#map:is([data-zoom='10'], [data-zoom='11']) .leaflet-depths-pane { opacity: 0.3; }
-#map[data-near] .leaflet-depths-pane { display: none; }
+:is(.leaflet-depths-pane, .leaflet-inland-pane) > svg { filter: blur(7px); }
+/* 远景里陆地小，内陆的蓝色抹匀了会盖住渤海、江苏沿岸的色带。 */
+#map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .leaflet-inland-pane > svg { filter: none; }
+#map:is([data-zoom='9'], [data-zoom='10'], [data-zoom='11']) :is(.leaflet-depths-pane, .leaflet-inland-pane) > svg { filter: blur(22px); }
+#map[data-zoom='9'] :is(.leaflet-depths-pane, .leaflet-inland-pane) { opacity: 0.6; }
+#map:is([data-zoom='10'], [data-zoom='11']) :is(.leaflet-depths-pane, .leaflet-inland-pane) { opacity: 0.3; }
+#map[data-near] :is(.leaflet-depths-pane, .leaflet-inland-pane) { display: none; }
 
 /* 势力色带：地形图上压在陆地瓦片下面，只露出贴着真实岸线的外侧。整层一起调淡，相邻岛屿的色带叠住时才不会发黑。 */
 .leaflet-land-pane { z-index: 155; }
 .leaflet-territories-pane { z-index: 160; opacity: 0.7; }
-.territory { stroke-width: 5px; }
+.territory { stroke-width: 7px; }
 #map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .territory { stroke-width: 5px; }
 /* 放大后色带与真实岸线对不齐，像海里多了一条线，就不画了。 */
 #map:is([data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-territories-pane { display: none; }
@@ -103,13 +103,12 @@ svg.leaflet-zoom-animated { will-change: auto; }
 /* 整块都有颜色了，色带就收窄；放大后小岛自己看得见颜色，不再需要色带。 */
 #map[data-blocks='on'][data-basemap='terrain'] .territory { stroke-width: 4px; }
 #map[data-blocks='on']:is([data-zoom='8'], [data-zoom='9'], [data-zoom='10'], [data-zoom='11']) .leaflet-territories-pane { display: none; }
-/* 自带的陆地轮廓：平时藏着，有瓦片取不到时垫在下面补上。 */
+/* 自带的陆地轮廓：平时藏着，陆地瓦片还没到、或者取不到时，垫在下面补上。内陆的水色（depths.js）这时也改用陆地的颜色，不然整片大陆像海；晚四分之一秒再换，图来得快时湖面才不会闪一下白。 */
 .territory-land { display: none; fill: var(--land); stroke: #5c5034; stroke-width: 1px; }
 #map[data-land='fallback'] .territory-land { display: inline; }
-#map[data-land='fallback'][data-blocks='on'] .territory-land { fill: #f4f2ea; }
+#map[data-land='fallback'] .leaflet-inland-pane path { fill: var(--land); transition: fill 0s 0.25s; }
+#map[data-land='fallback'][data-blocks='on'] :is(.territory-land, .leaflet-inland-pane path) { fill: #f4f2ea; }
 #map[data-basemap='satellite'] .leaflet-land-pane { display: none; }
-/* 瓦片取不到的远景里，没有轮廓数据的国家会露出越过岸线的浅水色，看着像海，所以不画浅水。 */
-#map[data-land='fallback']:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .leaflet-depths-pane { display: none; }
 
 /* 远景里收起大致海空域的圈，不然会挤成一团。 */
 #map:is([data-zoom='3'], [data-zoom='4'], [data-zoom='5']) .event-area { display: none; }
@@ -136,9 +135,10 @@ svg.leaflet-zoom-animated { will-change: auto; }
 .scale { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 10px !important; font-family: var(--figures); font-size: 14px; line-height: 1; white-space: nowrap; }
 .scale-bar { display: grid; grid-template-columns: repeat(4, 1fr); height: 7px; border: 1px solid var(--ink); background: #fff; }
 .scale-bar i:nth-child(odd) { background: var(--ink); }
-.scale-end { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+/* 垫一块底：数字有时正好落在路牌上。 */
+.scale-end { padding: 2px 4px; background: rgb(255 255 255 / 0.85); }
 [data-basemap='satellite'] .scale-bar { border-color: #fff; }
-[data-basemap='satellite'] .scale-end { color: #fff; text-shadow: 0 0 2px #06141d, 0 0 4px #06141d; }
+[data-basemap='satellite'] .scale-end { color: #fff; background: none; text-shadow: 0 0 2px #06141d, 0 0 4px #06141d; }
 
 /* 弹窗，和鼠标停在标绘上时出现的名称 */
 .overlay-tip { padding: 1px 7px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); }

@@ -11,7 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # 只取这几个目录，不下载约 1 GB 的地图。
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            config
+            scripts
+            src
       - uses: actions/setup-node@v7
         with:
           node-version: 24

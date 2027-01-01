@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,8 +29,13 @@ async function withSite(apiKey, body) {
   const dir = mkdtempSync(join(tmpdir(), 'tsm-snapshot-'));
   const out = join(dir, 'dist');
   cpSync(join(ROOT, 'config'), join(dir, 'config'), { recursive: true });
+  // 地图图片约 1 GB，测试不带，只放一个假文件。
+  const site = join(dir, 'public');
+  cpSync(join(ROOT, 'public'), site, { recursive: true, filter: (path) => path !== join(ROOT, 'public', 'maps') });
+  mkdirSync(join(site, 'maps', 'relief'), { recursive: true });
+  writeFileSync(join(site, 'maps', 'relief', 'test.webp'), '');
   // 系统环境优先于 .env，所以这里给的密钥（空，或假的）一定生效。
-  const env = { ...process.env, CONFIG_DIR: join(dir, 'config'), DATA_DIR: join(dir, 'cache'), ANTHROPIC_API_KEY: apiKey, ANTHROPIC_BASE_URL: base, UPDATE_HOURS: '12', GITHUB_SHA: '' };
+  const env = { ...process.env, PUBLIC_DIR: site, CONFIG_DIR: join(dir, 'config'), DATA_DIR: join(dir, 'cache'), ANTHROPIC_API_KEY: apiKey, ANTHROPIC_BASE_URL: base, UPDATE_HOURS: '12', GITHUB_SHA: '' };
   try {
     await body({
       dir,
@@ -60,11 +65,11 @@ test('一次性模式：每次都抓取并写出静态站点；信息源只返�
     assert.ok(first.build, '应有版本标识');
     assert.ok(first.units.length > 0, '单位清单应合并进快照');
     assert.equal(first.analysis.enabled, false);
-    for (const file of ['index.html', 'app.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png']) {
+    for (const file of ['index.html', 'app.js', 'maps/relief/test.webp', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png']) {
       assert.ok(existsSync(join(out, file)), `缺少 ${file}`);
     }
     assert.equal(existsSync(join(out, 'vendor/leaflet/leaflet-src.js')), false);
-    assert.match(readFileSync(join(out, '_headers'), 'utf8'), /^\/\*\n  content-security-policy: default-src 'self'/);
+    assert.match(readFileSync(join(out, '_headers'), 'utf8'), /^\/\*\n  content-security-policy: default-src 'self'[^]*\n\/maps\/\*\n  cache-control: public, max-age=86400\n$/);
 
     // 离预定的下次更新还有 12 小时，一次性模式照样抓取。
     await run();

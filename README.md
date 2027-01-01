@@ -30,6 +30,7 @@ npm start
 | `UPDATE_HOURS` | `12` | 更新间隔（小时），最小 1。新闻每更新一次，AI 态势分析随之运行一次；默认每天两次 |
 | `ANTHROPIC_API_KEY` | 无 | Claude API 密钥。设置后才启用 AI 态势分析，见下文 |
 | `ANALYSIS_MODEL` | `claude-opus-5-6` | AI 态势分析使用的模型 |
+| `PUBLIC_DIR` | `public` | 网页文件所在目录 |
 | `CONFIG_DIR` | `config` | 配置文件所在目录 |
 | `DATA_DIR` | `data/cache` | 缓存文件所在目录 |
 
@@ -81,6 +82,7 @@ node server.js --snapshot dist
 - **信息源**：编辑 `config/sources.json`，`type` 为 `rss`（同时支持 Atom）或 `gdelt`。下一轮抓取生效。
 - **单位**：编辑 `config/units.json`，保存后刷新页面即可，无需重启。`faction` 可以是 `pla`（解放军）、`roc`（台军）、`us`（美军）、`jp`（自卫队）、`kr`（韩军）、`ph`（菲军）、`au`（澳军）。`type` 可以是 `naval`（军港）、`air`（机场）、`ground`（地面部队）、`hq`（指挥机关）、`missile`（导弹部队）。
   每条可以加 `"wiki": "英文维基百科条目名"`，改完后运行 `npm run check-units` 核对坐标。
+  街道和清楚的影像只做到现有基地和城市的周围。新基地不在这些范围里时标记照常显示，但放大后只有主要道路、影像也糊；要补得重做地图，见 [scripts/maps/README.md](scripts/maps/README.md)。
 - **地名**：在 `src/places.js` 里增加条目，需要重启。
 - **归类规则**：在 `src/classify.js` 的 `RULES` 里调整关键词，需要重启。
 
@@ -189,16 +191,18 @@ AI 标绘之外，维护者可以把战线、推进方向、占领区或其他�
 - **势力着色仅为示意。** 陆地按实际控制方上色，不代表对主权归属的立场。地图左上角的“色块”按钮可以关掉整块的颜色：只沿海岸留一圈细边（卫星图上陆地边界也有），再放大细边也没有了。
   边界数据来自 Natural Earth 1:10m，经过简化，存放在 `public/territories.json`，用 `npm run build-territories` 重新生成。数据里漏掉的一部分小岛由 `public/islets.js` 用圆补上。
   只给收录了基地的七方着色，其他国家在色块打开时是灰白色；美国只画了夏威夷、关岛和北马里亚纳。
-  仍有部分小岛没有着色：2026 年 12 月 31 日检查，马祖南竿已着色，永兴岛在着色范围之外；钓鱼岛一带是有意不着色的，`npm test` 会检查。
-- **底图来自 Esri 的公开瓦片服务**（地形、道路和卫星影像；地形图的陆地和道路由页面重新上色，配色在 `public/basemap.js` 和 `public/map.js` 里），需要能访问 `server.arcgisonline.com`。个人使用之外的场景请先查阅 Esri 的使用条款。地形和道路用的几套图，Esri 已宣布 2028 年 3 月停用。
+  西沙各岛，和南沙的永暑礁、渚碧礁、美济礁、太平岛、中业岛，也按实际控制方着色。钓鱼岛一带是有意不着色的，`npm test` 会检查；此外仍有一些小岛没有颜色。
+- **底图是自带的图片**，在 `public/maps/`，约 1 GB，不依赖地图服务，也不用账号。地形图最大放到 14 级，卫星图 15 级（10 米一个像素），看得清街区和跑道，看不清单栋房子。
+  卫星图是 2021 年的影像，不会自动更新。台海两岸、各处基地和写了名字的城市周围有街道和清楚的影像；东亚、东南亚、澳大利亚、新西兰和太平洋岛屿的别处只有主要道路和江河；
+  东经 88 度以西、西伯利亚和美洲只有山影、岸线和大湖。重新生成的方法见 [scripts/maps/README.md](scripts/maps/README.md)。
 - **信息源取决于网络环境。** 开发时 GDELT 在本机网络下连接超时，其余 9 个信息源可用。
 - 事件只保留最近 72 小时、最多 400 条，没有历史回放。
 
 ## 数据和字体的来源
 
-- 地图：Esri（署名写在地图下沿，图源要求一直看得见，不能删）。
-- 势力边界：Natural Earth 1:10m（公有领域）。
-- 海面深浅：NOAA ETOPO1（公有领域），经过简化，不可用于航行。
+- 地图：来自 OpenStreetMap、Copernicus DEM、ESA WorldCover、NASA、Natural Earth 等公开数据，各部分的来源、许可和署名见 [public/maps/README.md](public/maps/README.md)。地图下沿和页面"说明"里的署名是许可要求的，不能删。
+- 势力边界：Natural Earth 1:10m（公有领域）；`public/islets.js` 里注明的那些圆，按 © OpenStreetMap contributors 的岸线推算（ODbL 1.0）。
+- 海面深浅：NOAA ETOPO1（公有领域），经过简化，不可用于航行；其中"内陆"那一块按 © OpenStreetMap contributors 的岸线推算（ODbL 1.0）。
 - 小城镇的名称和位置：GeoNames（CC BY 4.0），有删减。
 - 字体：朱雀仿宋、思源宋体、Routed Gothic，都是 SIL OFL 1.1 许可，文件和许可证在 `public/fonts/`。
   前两种只含标题和海域名现在用到的字；改标题或加海域名之后，缺的字会显示成系统字体。
@@ -222,5 +226,7 @@ config/overlays.json 战线与态势标绘
 config/site.json     捐款设置
 public/              前端页面（i18n*.js 为界面文字，map.js 为地图，basemap.js、tiles.js、roads.js、depths.js 为底图，
                      territories.*、islets.js 为势力着色，labels*.js、small-towns.js 为地名，overlays.js 为标绘图层，donate.js 为捐款弹窗）
+public/maps/         陆地图、卫星图和道路；*-index.js 记着有哪些图
+scripts/maps/        生成这些地图的脚本，平时不用动
 test/                单元测试
 ```

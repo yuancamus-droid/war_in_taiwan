@@ -44,9 +44,11 @@ export default {
   'tally.located': '已标在地图上',
 
   'hint.units': '基地标记取自公开资料中的常驻基地与驻地，不是部队的实时位置。点“全部基地”可以看到韩国、菲律宾、关岛、夏威夷和澳大利亚的基地。',
-  'hint.tint': '陆地按实际控制方着色，颜色与基地标记一致。数据来自 Natural Earth，边界经过简化，部分小岛未着色；仅为示意，不代表对主权归属的立场。',
+  'hint.tint': '陆地按实际控制方着色，颜色与基地标记一致。边界来自 Natural Earth，经过简化；漏掉的小岛按 OpenStreetMap 的岸线补，仍有一些没有颜色。仅为示意，不代表对主权归属的立场。',
   'hint.depth': '海面深浅取自 NOAA ETOPO1，仅为示意。',
-  'hint.towns': '小城镇的名称和位置来自 GeoNames（CC BY 4.0），有删减。',
+  'hint.relief': '陆地的山影、河湖和道路由公开数据绘制，有简化。岸线、江河、道路和路名来自 OpenStreetMap；较远的地方（印度大部、欧洲、美洲等）没有江河和道路，只有大湖，来自 Natural Earth。高程在台湾海峡一带放大后来自 Copernicus DEM，其余来自 SRTM、3DEP、GMTED2010（美国地质调查局）和 ETOPO1（NOAA）；缩小后的地面颜色来自 Natural Earth。依法或受委托负责 Copernicus 项目的机构，对使用 Copernicus WorldDEM-30 不承担任何责任。',
+  'hint.satellite': '卫星图是 2021 年的影像，由 Sentinel-2 卫星全年的照片合成，经过调色，不是实时画面，离岸几公里以外的海面按水深画成；永暑礁、东沙岛、长江口、台湾东部山地、厦门翔安机场等十六处另用 2019～2026 年几个晴天的影像；远处的陆地用 NASA Earth Observatory 的 Blue Marble（2004 年）。个别没有影像的地方（小岛、港口边上）涂成一种颜色，看不出地面情况。',
+  'hint.towns': '小城镇的名称和位置来自 GeoNames，有删减。',
   'hint.short': '着色仅为示意，不代表主权立场；基地非实时位置。',
   'hint.near': '标记只放在地名或基地的大致位置，可能差一公里以上。',
   'hint.overlays': '带“AI”的标绘由模型根据新闻报道推断，画得越淡、越断续，把握越小；其余为手工标绘。两者都未经核实，可能有误。',
@@ -159,7 +161,7 @@ export default {
   'conf.high': '高',
 
   'notice.newVersion': '页面有新版本，点击重新加载',
-  'notice.tiles': '底图瓦片加载失败（需要能访问 server.arcgisonline.com），标记仍会显示在正确的坐标上。',
+  'notice.tiles': '地图图片加载失败，标记仍会显示在正确的坐标上。',
   'notice.api': '无法从服务器获取数据（{error}），当前显示的可能是旧数据。',
   'notice.stale': '数据自 {time} 起没有更新，服务器的抓取可能已停止。',
   'notice.config': '配置文件读取失败（{files}），对应的图层可能缺失或不是最新内容。',

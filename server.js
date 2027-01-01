@@ -14,9 +14,9 @@ import { sanitizeDonation, sanitizeOverlays, sanitizeUnits } from './src/sitecon
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 // .env 必须在读取任何环境变量之前加载。它在项目根目录，不在 public/ 下，不会被当作静态文件发出去。
 const envFile = loadEnv(join(ROOT, '.env'));
-const PUBLIC_DIR = join(ROOT, 'public');
 const LEAFLET_DIR = join(ROOT, 'node_modules', 'leaflet', 'dist');
-// 配置目录和缓存目录可以用环境变量改到别处，便于同时运行多份互不干扰的实例。
+// 网页、配置和缓存目录可以用环境变量改到别处，便于同时运行多份互不干扰的实例。
+const PUBLIC_DIR = process.env.PUBLIC_DIR ? resolve(process.env.PUBLIC_DIR) : join(ROOT, 'public');
 const CONFIG_DIR = process.env.CONFIG_DIR ? resolve(process.env.CONFIG_DIR) : join(ROOT, 'config');
 const DATA_DIR = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(ROOT, 'data', 'cache');
 
@@ -46,7 +46,7 @@ const MIME = {
 
 const SECURITY_HEADERS = {
   'content-security-policy':
-    "default-src 'self'; img-src 'self' data: https://server.arcgisonline.com; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
 };
@@ -200,7 +200,8 @@ if (SNAPSHOT) {
     await cp(LEAFLET_DIR, join(dir, 'vendor', 'leaflet'), { recursive: true, filter: (file) => !/-src\.|\.map$/.test(basename(file)) });
     await writeJsonAtomic(join(dir, 'state.json'), state);
     // Cloudflare Pages 按这个文件给所有响应加上与本服务器相同的安全头。
-    await writeFile(join(dir, '_headers'), `/*\n${Object.entries(SECURITY_HEADERS).map(([name, value]) => `  ${name}: ${value}\n`).join('')}`);
+    // 地图图片很少变，让浏览器留一天，来回拖动时不用每张再问一遍。
+    await writeFile(join(dir, '_headers'), `/*\n${Object.entries(SECURITY_HEADERS).map(([name, value]) => `  ${name}: ${value}\n`).join('')}/maps/*\n  cache-control: public, max-age=86400\n`);
     log(`快照已写入 ${dir}：${state.events.length} 条事件`);
   } catch (error) {
     log(`快照未生成：${error.message}`);

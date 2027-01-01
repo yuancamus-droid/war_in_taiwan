@@ -11,7 +11,6 @@ import { setupRoads } from './roads.js';
 import { setupScale } from './scale.js';
 import { eventPin, unitMark } from './symbols.js';
 import { setupTerritories } from './territories.js';
-import { CREDIT } from './tiles.js';
 
 const L = window.L;
 const FRESH_MS = 60 * 60 * 1000;
@@ -42,13 +41,13 @@ const unitIcon = (unit) => L.divIcon({ className: 'unit-hit', iconSize: [UNIT_HI
  */
 export function createMapView({ onSelectPlace, onTiles, getNow }) {
   const container = document.getElementById('map');
-  // 最大级别随底图变，见 basemap.js。
-  const map = L.map(container, { ...home(), minZoom: 3, maxZoom: 14, zoomControl: false });
+  // 最大级别随底图变，见 basemap.js。双指放大到头就停住：冲过头再弹回，陆地会整片消失一下。
+  const map = L.map(container, { ...home(), minZoom: 3, maxZoom: 14, zoomControl: false, bounceAtZoomLimits: false });
   L.control.zoom({ position: 'topright' }).addTo(map);
   // 按钮排在标记前面：键盘不用先走过一百多个标记。
   container.prepend(container.querySelector('.leaflet-control-container'));
   // 图源要求署名一直看得见，但不必压在画面上：挪到地图下沿外面。
-  map.attributionControl.setPrefix(CREDIT.esri);
+  map.attributionControl.setPrefix('');
   document.getElementById('map-credit').append(map.attributionControl.getContainer());
   // 样式表按缩放级别取舍细节（见 map.css），11 级以上画法相同；看得清街道以后，提醒标记的位置没有那么准。
   const markZoom = () => {
@@ -69,8 +68,12 @@ export function createMapView({ onSelectPlace, onTiles, getNow }) {
   });
   // 陆地按实际控制方着色，始终显示。
   const territories = setupTerritories(map);
-  setupRoads(map, { main: [104, 70, 48], minor: [255, 255, 250], ink: [20, 32, 43], paper: [255, 255, 250] });
+  const roads = setupRoads(map, { roads: ['#684630', '#684630', '#8f6f5b', '#e9ddcb', '#fffffa', '#fffffa'], minor: '#fffffa', edge: 'rgb(74 52 38 / 0.55)', ink: '#14202b' });
   const scale = setupScale(map);
+  // 断网时没取到的图，恢复联网后不会自己补上；显卡进程重启后，画好的图会全部清空。都重画一遍。道路在远景里不画，不能叫它。
+  const redraw = () => map.eachLayer((layer) => layer instanceof L.GridLayer && !(map.getZoom() < layer.options.minZoom) && layer.redraw());
+  window.addEventListener('online', redraw);
+  container.addEventListener('contextrestored', redraw, true);
 
   const unitLayer = L.layerGroup();
   const eventLayer = L.layerGroup();
@@ -293,6 +296,7 @@ export function createMapView({ onSelectPlace, onTiles, getNow }) {
       }
       basemaps.refreshLabels();
       scale.refresh();
+      roads.refresh();
       labels.refresh();
     },
     focus,

@@ -220,4 +220,7 @@ export const SMALL_TOWNS = [
   ["东区","East District",24.79,120.992,12], ["北区","North District",23.01,120.206,12], ["南区","South District",24.121,120.665,12], ["西区","West District",23.48,120.425,12],
   ["东区","East District",22.982,120.228,12], ["北区","North District",24.159,120.681,12], ["南区","South District",22.956,120.19,12], ["中区","Central District",24.142,120.681,12],
   ["东区","East District",24.137,120.697,12],
+  // 民用机场，另外补的。厦门高崎机场 2027-01-21 停用，改用翔安机场，过了那天就删掉高崎那一条。
+  ["桃园机场","Taoyuan Airport",25.078,121.232,12], ["松山机场","Songshan Airport",25.069,121.552,13], ["小港机场","Siaogang Airport",22.577,120.35,12],
+  ["高崎机场","Gaoqi Airport",24.544,118.128,12], ["翔安机场","Xiang'an Airport",24.545,118.35,12], ["长乐机场","Changle Airport",25.935,119.663,12], ["那霸机场","Naha Airport",26.196,127.646,12],
 ];

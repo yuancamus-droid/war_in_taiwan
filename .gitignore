@@ -7,3 +7,4 @@ data/cache/
 # 一次性模式（node server.js --snapshot dist）生成的静态站点。
 dist/
 *.log
+__pycache__/

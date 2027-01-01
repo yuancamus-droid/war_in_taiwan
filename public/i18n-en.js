@@ -44,9 +44,11 @@ export default {
   'tally.located': 'On the map',
 
   'hint.units': 'Base markers show permanent bases and garrisons from public information, not live force positions. Use "All bases" to see bases in Korea, the Philippines, Guam, Hawaii and Australia.',
-  'hint.tint': 'Land is tinted by the party in de facto control, in the same colours as the base markers. Data from Natural Earth with simplified borders; some small islands are left untinted. Indicative only and not a position on sovereignty.',
+  'hint.tint': 'Land is tinted by the party in de facto control, in the same colours as the base markers. Borders are from Natural Earth, simplified; missing small islands are added from OpenStreetMap coastlines, and some are still untinted. Indicative only and not a position on sovereignty.',
   'hint.depth': 'Sea shading is based on NOAA ETOPO1 and is indicative only.',
-  'hint.towns': 'Small-town names and positions are from GeoNames (CC BY 4.0), abridged.',
+  'hint.relief': 'Relief, water and roads are drawn from open data and simplified. Coastline, rivers, roads and road names come from OpenStreetMap; distant areas such as most of India, Europe and the Americas have no rivers or roads, only large lakes from Natural Earth. Elevation comes from Copernicus DEM when zoomed in around the Taiwan Strait, and from SRTM, 3DEP and GMTED2010 (courtesy of the U.S. Geological Survey) and ETOPO1 (NOAA) elsewhere; land colours in zoomed-out views come from Natural Earth. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.',
+  'hint.satellite': 'The satellite view is a 2021 composite of a full year of Sentinel-2 images, with colours adjusted. It is not live, and the sea more than a few kilometres offshore is drawn from depth data. Sixteen small areas, including Fiery Cross Reef, Pratas Island, the mouth of the Yangtze, the mountains of eastern Taiwan and the new Xiamen airport, use images from a few clear days in 2019–2026. Distant land uses Blue Marble (2004) by NASA Earth Observatory. A few spots without imagery (tiny islands, harbour edges) are filled with one flat colour and show no ground detail.',
+  'hint.towns': 'Small-town names and positions are from GeoNames, abridged.',
   'hint.short': 'Colours indicative, no view on sovereignty; bases not live positions.',
   'hint.near': 'Markers are approximate and can be 1 km or more off.',
   'hint.overlays': 'Drawings marked AI are inferred by a model from news reports: the fainter and more broken, the less certain. The rest are drawn by hand. Neither is verified and both may be wrong.',
@@ -159,7 +161,7 @@ export default {
   'conf.high': 'high',
 
   'notice.newVersion': 'A new version of this page is available. Click to reload',
-  'notice.tiles': 'Base map tiles failed to load (server.arcgisonline.com must be reachable). Markers are still shown at the correct coordinates.',
+  'notice.tiles': 'Map images failed to load. Markers are still placed at the correct coordinates.',
   'notice.api': 'Could not get data from the server ({error}). What you see may be out of date.',
   'notice.stale': 'No update since {time}. The server may have stopped fetching.',
   'notice.config': 'A configuration file could not be read ({files}). The matching layer may be missing or out of date.',

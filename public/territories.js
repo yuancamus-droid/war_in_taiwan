@@ -1,15 +1,13 @@
 // 势力范围着色。“色块”打开时，陆地按所属方整块上色；关掉后只沿岸线留一圈色带，露出地形本来的颜色。
 // 占领区一直画，打开时和所属方的陆地同样浓，关掉时淡一些。
 // 数据由 scripts/build-territories.mjs 从 Natural Earth 生成，边界经过简化，仅为示意。
-import { landShare, loadRelief, RELIEF_ZOOM } from './basemap.js';
 import { FACTION_COLORS } from './constants.js';
 import { el } from './format.js';
 import { addIslets } from './islets.js';
-import { canRead } from './tiles.js';
+import { drawTile, loadTile, SIZE } from './tiles.js';
 
 const L = window.L;
 const STORAGE_KEY = 'tsm.blocks';
-const TILE = 256;
 // 多边形简化过，描一圈约 3 公里的边，才盖得住真实岸线上的陆地。
 const REACH = 0.06 / 360;
 
@@ -34,33 +32,29 @@ function toShape(rings, faction, reach) {
 }
 
 /**
- * 画一张色块瓦片：先填多边形，再按地形瓦片裁出真实岸线，画得粗一些也不会溢到海里。
- * 取不到地形瓦片时照样填，占领区改用陆地轮廓裁：底下垫的陆地（map.css 的 territory-land）用的是同一份轮廓，边界对得上。
+ * 画一张色块瓦片：先填多边形，再按陆地图裁出真实岸线，画得粗一些也不会溢到海里。
+ * 取不到陆地图时照样填，占领区改用陆地轮廓裁：底下垫的陆地（map.css 的 territory-land）用的是同一份轮廓，边界对得上。
  */
 async function paint(canvas, { x, y, z }, options) {
   const zoom = z + options.zoomOffset;
   const turn = (canvas.turn = (canvas.turn ?? 0) + 1);
-  const needed = canRead && (options.held.length > 0 || (options.on && options.sides.length > 0));
-  // 取过的瓦片留在画布上，开关色块时一次换好；没取到的下次重画再取。
-  const tile = needed ? (canvas.relief ??= loadRelief(zoom, x, y).catch(() => (canvas.relief = null))) : null;
-  // 网慢时不干等：先照取不到的样子画上，瓦片来了再按真实岸线重画。
+  const needed = options.held.length > 0 || (options.on && options.sides.length > 0);
+  // 取过的图留在画布上，开关色块时一次换好；没取到的下次重画再取。
+  const tile = needed ? (canvas.relief ??= loadTile('relief', zoom, x, y).catch(() => (canvas.relief = null))) : null;
+  // 网慢时不干等：先照取不到的样子画上，图来了再按真实岸线重画。
   const relief = tile && (await Promise.race([tile, new Promise((done) => setTimeout(done, 1500, null))]));
   if (tile && !relief) tile.then((late) => late && canvas.repaint());
-  // 等瓦片的时候又要求重画了，就只画最后那一次。
+  // 等图的时候又要求重画了，就只画最后那一次。
   if (turn !== canvas.turn) return;
-  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  const pen = canvas.getContext('2d');
   pen.setTransform(1, 0, 0, 1, 0, 0);
-  pen.clearRect(0, 0, TILE, TILE);
-  let land = null;
-  if (relief) {
-    pen.drawImage(relief, 0, 0, TILE, TILE);
-    land = pen.getImageData(0, 0, TILE, TILE).data;
-    pen.clearRect(0, 0, TILE, TILE);
-  }
+  pen.clearRect(0, 0, SIZE, SIZE);
+  // 整格是海。
+  if (relief && !relief.image) return;
   const count = 2 ** zoom;
   // 夏威夷的经度记成 180 度以上，要往东多看一圈。
   for (const column of [x, x + count]) {
-    pen.setTransform(TILE * count, 0, 0, TILE * count, -TILE * column, -TILE * y);
+    pen.setTransform(SIZE * count, 0, 0, SIZE * count, -SIZE * column, -SIZE * y);
     const here = ({ box }) => box[0] * count < column + 1 && box[2] * count > column && box[1] * count < y + 1 && box[3] * count > y;
     const fill = ({ path, color, reach, alpha = 1 }) => {
       pen.fillStyle = pen.strokeStyle = color;
@@ -73,14 +67,14 @@ async function paint(canvas, { x, y, z }, options) {
       }
       pen.globalAlpha = alpha;
       pen.fill(path);
-      if (!reach || !land) return;
+      if (!reach || !relief) return;
       pen.lineWidth = reach;
       pen.stroke(path);
     };
     const sides = options.sides.filter(here);
     if (options.on) sides.forEach(fill);
     pen.save();
-    if (!land) {
+    if (!relief) {
       const outline = new Path2D();
       for (const { path } of sides) outline.addPath(path);
       pen.clip(outline);
@@ -88,22 +82,20 @@ async function paint(canvas, { x, y, z }, options) {
     options.held.filter(here).forEach(fill);
     pen.restore();
   }
-  if (!land) return;
-  const picture = pen.getImageData(0, 0, TILE, TILE);
-  const { data } = picture;
-  // 没涂到颜色的像素不用管。
-  for (let i = 0; i < land.length; i += 4) if (data[i + 3]) data[i + 3] *= Math.min(1, landShare(land, i) * 2);
-  pen.putImageData(picture, 0, 0);
+  if (!relief) return;
+  // 只留下陆地图里有陆地的地方。
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.globalAlpha = 1;
+  pen.globalCompositeOperation = 'destination-in';
+  drawTile(pen, relief);
+  pen.globalCompositeOperation = 'source-over';
 }
 
 const BlockTiles = L.GridLayer.extend({
   createTile(coords, done) {
-    const canvas = el('canvas', { width: TILE, height: TILE });
+    const canvas = el('canvas', { width: SIZE, height: SIZE });
     canvas.repaint = () => paint(canvas, coords, this.options);
-    canvas.repaint().then(() => {
-      canvas.complete = true;
-      done(null, canvas);
-    });
+    canvas.repaint().then(() => done(null, canvas));
     return canvas;
   },
 });
@@ -117,7 +109,7 @@ export function setupTerritories(map) {
   // 各层的上下顺序、线宽和浓淡都写在 map.css 里，随底图和缩放级别变化。
   for (const name of ['land', 'territories', 'blocks']) map.createPane(name).style.pointerEvents = 'none';
   const fine = L.Browser.retina ? 1 : 0;
-  const blocks = new BlockTiles({ pane: 'blocks', maxZoom: 17, maxNativeZoom: RELIEF_ZOOM - fine, tileSize: TILE / 2 ** fine, zoomOffset: fine });
+  const blocks = new BlockTiles({ pane: 'blocks', minNativeZoom: 3 - fine, maxZoom: 15, tileSize: SIZE / 2 ** fine, zoomOffset: fine - 1, keepBuffer: 1 });
   Object.assign(blocks.options, { on: true, sides: [], held: [] });
   try {
     blocks.options.on = localStorage.getItem(STORAGE_KEY) !== 'off';

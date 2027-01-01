@@ -24,7 +24,8 @@ concurrency: update
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 第一次要上传约 1 GB 地图；以后只传有变化的文件，几分钟就完。
+    timeout-minutes: 60
     env:
       CLOUDFLARE_PROJECT: war-in-taiwan
     steps:
@@ -33,6 +34,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
+      # 地图缺了图或者文件太多就停在这里，网站保留上一版。
+      - name: 核对地图文件
+        run: node --test test/maps.test.js
       # 上一轮的新闻和分析结果：某个信息源这次抓不到时，沿用它上一轮的事件。
       - uses: actions/cache/restore@v6
         with:

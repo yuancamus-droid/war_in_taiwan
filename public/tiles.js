@@ -1,86 +1,75 @@
-// Esri 瓦片：这一级没有图时，取上面级别的对应部分放大。卫星影像和道路都用它。
-const L = window.L;
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-const TILE = 256;
+// 自带的地图图片：陆地图（山影、岸线、河湖都已画好，水面透明）和卫星图（海面也画好了，不透明）。
+// 图在 maps/ 里，和索引一起由 scripts/maps/ 里的脚本生成。
+import { RELIEF } from './relief-index.js';
+import { SAT } from './sat-index.js';
+
+const SETS = { relief: RELIEF, sat: SAT };
+// 瓦片画多大。
+export const SIZE = 512;
+// 一个图片文件的边长：横竖各拼两张瓦片，文件少了四分之三（免费托管最多放两万个）。
+const FILE = 1024;
+// 同一张图，陆地和色块两层都要用；留最近取的这么多张。画布占内存，手机上画面外只多备一圈瓦片（各图层的 keepBuffer）。
+const KEEP = 16;
+const images = new Map();
+
 const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const osm = `©&nbsp;${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')}`;
+/** 数据来源要求的署名，写在地图下沿；要求的全文在“说明”里。影像上的色块是按 OpenStreetMap 的岸线裁的。 */
+export const CREDIT = { relief: osm, sat: `©&nbsp;${link('https://registry.opendata.aws/esa-worldcover-vito-composites/', 'ESA WorldCover')} 2021, Copernicus Sentinel | ${osm}` };
 
-/**
- * 图源要求的署名，写在地图下沿。来源取自各服务的 copyrightText（2026-12-31 核对）；Esri 会改名单，隔一阵要再对一次。
- * 规则：https://developers.arcgis.com/documentation/esri-and-data-attribution/interactive-maps/
- */
-export const CREDIT = {
-  esri: `Powered by ${link('https://www.esri.com/', 'Esri')}`,
-  imagery: 'Vantor, Earthstar Geographics, GIS User Community',
-  roads: `HERE, Garmin, © ${link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors`,
-};
-
-/**
- * 能不能读到画布的真像素。Firefox 的反指纹模式（Tor、LibreWolf 默认开）读回来的是随机数，照着上色会变成一片彩条。
- * 画四个已知颜色读一次。有的浏览器只加一两级的噪声，不影响上色，所以留了余量。
- */
-export const canRead = (() => {
-  const known = [[140, 170, 199], [214, 211, 200], [20, 32, 43], [255, 0, 0]];
-  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  known.forEach((color, i) => {
-    pen.fillStyle = `rgb(${color})`;
-    pen.fillRect(i, 0, 1, 1);
-  });
-  const { data } = pen.getImageData(0, 0, known.length, 1);
-  return known.every((color, i) => color.every((value, c) => Math.abs(value - data[i * 4 + c]) < 24));
-})();
-
-const loadImage = (url, readable) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    // 要逐像素改色的才需要跨域读取；服务器回 404 时不带跨域头，用不着的就别要求。
-    if (readable) image.crossOrigin = 'anonymous';
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('没有瓦片 ' + url));
-    image.src = url;
-  });
-
-/**
- * options.path 是图层，options.floor 是保证有图的级别：比它更细的级别缺图时往上找，找到它为止。
- * options.fine 为 1 时取大一级的图缩一半显示（高分屏用，tileSize 要一起减半）。options.paint 可选，画好后逐像素改色。
- */
-export const EsriTiles = L.GridLayer.extend({
-  createTile({ x, y, z }, done) {
-    const { path, floor, fine = 0, paint } = this.options;
-    const zoom = z + fine;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = TILE;
-    const pen = canvas.getContext('2d', { willReadFrequently: Boolean(paint) });
-    const draw = async (up) => {
-      let image;
-      try {
-        // blankTile=false：没有图时回 404，而不是一张写着“暂无数据”的图。
-        image = await loadImage(`${ESRI}/${path}/MapServer/tile/${zoom - up}/${y >> up}/${x >> up}?blankTile=false`, paint);
-      } catch (error) {
-        if (zoom - up <= floor) throw error;
-        return draw(up + 1);
-      }
-      const part = TILE / 2 ** up;
-      pen.drawImage(image, (x % 2 ** up) * part, (y % 2 ** up) * part, part, part, 0, 0, TILE, TILE);
-      if (paint) {
-        const picture = pen.getImageData(0, 0, TILE, TILE);
-        paint(picture.data);
-        pen.putImageData(picture, 0, 0);
-      }
-    };
-    draw(0).then(
-      () => {
-        // Leaflet 按 img 的 complete 判断瓦片是否已载入；画布没有这个属性，缺了它缩放时会先闪白。
-        canvas.complete = true;
-        done(null, canvas);
-      },
-      (error) => done(error, canvas),
-    );
-    return canvas;
-  },
-});
-
-/** 卫星影像。城镇一带的原图细到 17、18 级，海上只到 13 级左右。 */
-export function imageryTiles() {
-  const fine = L.Browser.retina ? 1 : 0;
-  return new EsriTiles({ path: 'World_Imagery', floor: 8, fine, tileSize: TILE / 2 ** fine, maxZoom: 17, className: 'tiles-imagery', attribution: CREDIT.imagery });
+/** 索引里有没有 (x, y) 这一格：不在这一级做过的范围内返回 undefined，在范围内返回 1 或 0。 */
+export function has(areas, x, y, count) {
+  for (const [left, top, columns, rows, bits] of areas) {
+    // 夏威夷在 180 度以东，索引里接着往右数。
+    const i = x < left ? x + count - left : x - left;
+    const j = y - top;
+    if (i < 0 || i >= columns || j < 0 || j >= rows) continue;
+    const at = j * columns + i;
+    return (parseInt(bits[at >> 2], 16) >> (at & 3)) & 1;
+  }
+  return undefined;
 }
+
+function load(url) {
+  let image = images.get(url);
+  if (!image) {
+    image = new Promise((resolve, reject) => {
+      const picture = new Image();
+      picture.onload = () => resolve(picture);
+      picture.onerror = () => {
+        images.delete(url);
+        reject(new Error('没有取到 ' + url));
+      };
+      picture.src = url;
+    });
+    images.set(url, image);
+    if (images.size > KEEP) images.delete(images.keys().next().value);
+  }
+  return image;
+}
+
+/**
+ * 第 z 级的 (x, y) 这一格。细图没做到或者没取到的地方，取远一级的图里对应的一角放大。
+ * @param {'relief' | 'sat'} set
+ * @returns {Promise<{image: HTMLImageElement | null, part: number[], rough?: boolean}>} 整格是海时 image 是 null；rough 是细图没取到，用粗的顶替
+ */
+export async function loadTile(set, z, x, y) {
+  let failure;
+  for (let up = 1; up <= z; up += 1) {
+    const areas = SETS[set][z - up];
+    const found = areas && has(areas, x >> up, y >> up, 2 ** (z - up));
+    // 陆地图里记成 0 的整格是海，不用再找；卫星图的海面也在图里，要接着往上找。
+    if (found === undefined || (!found && set === 'sat')) continue;
+    if (!found) break;
+    const size = FILE / 2 ** up;
+    try {
+      return { image: await load(`/maps/${set}/${z - up}/${x >> up}/${y >> up}.webp`), part: [(x % 2 ** up) * size, (y % 2 ** up) * size, size, size], rough: Boolean(failure) };
+    } catch (error) {
+      failure ??= error;
+    }
+  }
+  if (failure) throw failure;
+  return { image: null, part: [] };
+}
+
+export const drawTile = (pen, { image, part }) => image && pen.drawImage(image, ...part, 0, 0, SIZE, SIZE);
