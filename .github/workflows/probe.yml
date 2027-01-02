@@ -1,7 +1,10 @@
 # 手动运行：看 GitHub 的机器能抓到哪些信息源。结果在运行日志里。
 name: probe
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [probe-sources]
 
 permissions:
   contents: read

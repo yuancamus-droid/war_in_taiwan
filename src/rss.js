@@ -21,11 +21,11 @@ export function toPlainText(input) {
   return decodeEntities(stripped).replace(/\s+/g, ' ').trim();
 }
 
-/** 只放行 http/https 链接，其余（javascript: 等）一律丢弃。 */
+/** 只放行 http/https 链接，其余（javascript: 等）和长得离谱的一律丢弃。 */
 export function safeUrl(input) {
   try {
     const url = new URL(String(input).trim());
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+    return /^https?:$/.test(url.protocol) && url.href.length <= 2000 ? url.href : '';
   } catch {
     return '';
   }
@@ -55,11 +55,23 @@ function toIso(raw) {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
+const MAX_SUMMARY = 400;
+const HOUR_MS = 60 * 60 * 1000;
+
+/** 海巡署把台北时间标成 GMT；多数条目只有日期，写成零点，这种按当天中午估，不当作确切时间。 */
+function taipeiTime(iso) {
+  const dateOnly = iso.endsWith('T00:00:00.000Z');
+  const time = new Date(Date.parse(iso) + (dateOnly ? 4 : -8) * HOUR_MS).toISOString();
+  return dateOnly ? { publishedAt: null, seenAt: time } : { publishedAt: time };
+}
+
 /**
  * @param {string} xml
- * @returns {{title: string, link: string, summary: string, publishedAt: string | null, publisher: string}[]}
+ * @param {{wholeSummary?: boolean, taipeiTime?: boolean}} [source] config/sources.json 里这个源的条目：
+ *        wholeSummary 是摘要不许截断，太长就不要；taipeiTime 是时间标错了时区
+ * @returns {{title: string, link: string, summary: string, publishedAt: string | null, seenAt?: string}[]}
  */
-export function parseFeed(xml) {
+export function parseFeed(xml, source = {}) {
   const text = String(xml ?? '');
   const isAtom = !/<item[\s>]/i.test(text) && /<entry[\s>]/i.test(text);
   const pattern = isAtom ? /<entry[\s>][\s\S]*?<\/entry>/gi : /<item[\s>][\s\S]*?<\/item>/gi;
@@ -70,13 +82,14 @@ export function parseFeed(xml) {
       const rawLink = isAtom ? atomLink(block) : toPlainText(inner(block, 'link')) || atomLink(block);
       const rawDate =
         inner(block, 'pubDate') || inner(block, 'published') || inner(block, 'updated') || inner(block, 'dc:date');
-      const rawSummary = inner(block, 'description') || inner(block, 'summary') || inner(block, 'content');
+      const summary = toPlainText(inner(block, 'description') || inner(block, 'summary') || inner(block, 'content'));
+      const publishedAt = toIso(rawDate);
       return {
         title: toPlainText(inner(block, 'title')),
         link: safeUrl(rawLink),
-        summary: toPlainText(rawSummary).slice(0, 400),
-        publishedAt: toIso(rawDate),
-        publisher: toPlainText(inner(block, 'source')),
+        summary: source.wholeSummary && summary.length > MAX_SUMMARY ? '' : summary.slice(0, MAX_SUMMARY),
+        publishedAt,
+        ...(source.taipeiTime && publishedAt ? taipeiTime(publishedAt) : {}),
       };
     })
     .filter((item) => item.title && item.link);

@@ -1,42 +1,15 @@
 {
   "sources": [
     {
-      "id": "gnews-zh-tw",
-      "name": "Google 新闻 · 繁体",
-      "nameEn": "Google News · Traditional Chinese",
-      "type": "rss",
-      "url": "https://news.google.com/rss/search?q=(共機 OR 共艦 OR 解放軍 OR 軍演 OR 飛彈) 台灣 when:2d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
-    },
-    {
-      "id": "gnews-zh-cn",
-      "name": "Google 新闻 · 简体",
-      "nameEn": "Google News · Simplified Chinese",
-      "type": "rss",
-      "url": "https://news.google.com/rss/search?q=台海 (解放军 OR 军演 OR 导弹 OR 封锁 OR 军机) when:2d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"
-    },
-    {
-      "id": "gnews-en",
-      "name": "Google News · English",
-      "type": "rss",
-      "url": "https://news.google.com/rss/search?q=Taiwan (military OR PLA OR missile OR blockade OR warship OR incursion) when:2d&hl=en-US&gl=US&ceid=US:en"
-    },
-    {
-      "id": "gdelt",
-      "name": "GDELT 全球新闻库",
-      "nameEn": "GDELT global news database",
-      "type": "gdelt",
-      "url": "https://api.gdeltproject.org/api/v2/doc/doc?query=taiwan (military OR missile OR blockade OR warship OR airspace)&mode=artlist&maxrecords=75&format=json&timespan=2d&sort=datedesc"
-    },
-    {
       "id": "cna-mainland",
-      "name": "中央社 · 两岸",
+      "name": "中央通讯社 · 两岸",
       "nameEn": "CNA · Cross-strait (Chinese)",
       "type": "rss",
       "url": "https://feeds.feedburner.com/rsscna/mainland"
     },
     {
       "id": "cna-politics",
-      "name": "中央社 · 政治",
+      "name": "中央通讯社 · 政治",
       "nameEn": "CNA · Politics (Chinese)",
       "type": "rss",
       "url": "https://feeds.feedburner.com/rsscna/politics"
@@ -48,12 +21,6 @@
       "url": "https://feeds.feedburner.com/rsscna/engnews"
     },
     {
-      "id": "taipei-times",
-      "name": "Taipei Times",
-      "type": "rss",
-      "url": "https://www.taipeitimes.com/xml/index.rss"
-    },
-    {
       "id": "ltn-politics",
       "name": "自由时报 · 政治",
       "nameEn": "Liberty Times · Politics (Chinese)",
@@ -61,10 +28,130 @@
       "url": "https://news.ltn.com.tw/rss/politics.xml"
     },
     {
+      "id": "ltn-defence",
+      "name": "自由时报 · 军武",
+      "nameEn": "Liberty Times · Defence (Chinese)",
+      "type": "rss",
+      "url": "https://news.ltn.com.tw/rss/def.xml"
+    },
+    {
+      "id": "cga",
+      "name": "台湾海巡署",
+      "nameEn": "Taiwan Coast Guard (Chinese)",
+      "type": "rss",
+      "url": "https://www.cga.gov.tw/GipOpen/wSite/rss?ctNode=650&mp=999",
+      "taipeiTime": true
+    },
+    {
+      "id": "voa-taiwan",
+      "name": "美国之音 · 台湾",
+      "nameEn": "VOA · Taiwan (Chinese)",
+      "type": "rss",
+      "url": "https://www.voachinese.com/api/zivyml-vomx-tpemqu_",
+      "wholeSummary": true
+    },
+    {
+      "id": "voa-military",
+      "name": "美国之音 · 军事",
+      "nameEn": "VOA · Military (Chinese)",
+      "type": "rss",
+      "url": "https://www.voachinese.com/api/z_vyvl-vomx-tpevqut",
+      "wholeSummary": true
+    },
+    {
       "id": "usni",
       "name": "USNI News",
       "type": "rss",
       "url": "https://news.usni.org/feed"
+    },
+    {
+      "id": "gdelt",
+      "name": "GDELT 新闻清单",
+      "nameEn": "GDELT article list",
+      "type": "gdelt",
+      "url": "https://data.gdeltproject.org/gdeltv3/gal/",
+      "outlets": {
+        "cna.com.tw": ["中央通讯社", "CNA (Chinese)"],
+        "focustaiwan.tw": ["中央通讯社", "Focus Taiwan (CNA English)"],
+        "ltn.com.tw": ["自由时报", "Liberty Times"],
+        "udn.com": ["联合新闻网", "United Daily News"],
+        "chinatimes.com": ["中时新闻网", "China Times"],
+        "ettoday.net": ["ETtoday 新闻云", "ETtoday"],
+        "setn.com": ["三立新闻网", "SET News"],
+        "tvbs.com.tw": ["TVBS 新闻网", "TVBS News"],
+        "storm.mg": ["风传媒", "The Storm Media"],
+        "newtalk.tw": ["Newtalk 新闻", "Newtalk"],
+        "pts.org.tw": ["公视新闻网", "PTS News"],
+        "nownews.com": ["NOWnews 今日新闻", "NOWnews"],
+        "matsu-news.gov.tw": ["马祖日报", "Matsu Daily"],
+        "news.cn": ["新华社", "Xinhua"],
+        "xinhuanet.com": ["新华社", "Xinhua"],
+        "people.com.cn": ["人民网", "People's Daily Online"],
+        "people.cn": ["人民网", "People's Daily Online"],
+        "81.cn": ["中国军网", "China Military Online"],
+        "chinamil.com.cn": ["中国军网", "China Military Online"],
+        "chinadaily.com.cn": ["中国日报", "China Daily"],
+        "globaltimes.cn": ["环球时报", "Global Times"],
+        "huanqiu.com": ["环球网", "Huanqiu"],
+        "chinanews.com.cn": ["中国新闻网", "China News Service"],
+        "cri.cn": ["国际在线", "CRI Online"],
+        "cnr.cn": ["央广网", "China National Radio"],
+        "china.com.cn": ["中国网", "China.org.cn"],
+        "scmp.com": ["南华早报", "South China Morning Post"],
+        "rthk.hk": ["香港电台", "RTHK"],
+        "wenweipo.com": ["香港文汇报", "Wen Wei Po"],
+        "takungpao.com.hk": ["大公报", "Ta Kung Pao"],
+        "singtaousa.com": ["星岛日报", "Sing Tao Daily"],
+        "stheadline.com": ["星岛头条", "Sing Tao Headline"],
+        "zaobao.com.sg": ["联合早报", "Lianhe Zaobao"],
+        "channelnewsasia.com": ["亚洲新闻台", "Channel NewsAsia"],
+        "asiaone.com": ["AsiaOne", "AsiaOne"],
+        "thestar.com.my": ["马来西亚星报", "The Star (Malaysia)"],
+        "kyodonews.net": ["共同社", "Kyodo News"],
+        "nikkei.com": ["日经新闻", "Nikkei"],
+        "koreaherald.com": ["韩国先驱报", "The Korea Herald"],
+        "koreatimes.co.kr": ["韩国时报", "The Korea Times"],
+        "philstar.com": ["菲律宾星报", "The Philippine Star"],
+        "rappler.com": ["Rappler", "Rappler"],
+        "manilatimes.net": ["马尼拉时报", "The Manila Times"],
+        "abc.net.au": ["澳大利亚广播公司", "ABC News (Australia)"],
+        "smh.com.au": ["悉尼先驱晨报", "The Sydney Morning Herald"],
+        "theage.com.au": ["世纪报", "The Age"],
+        "thehindu.com": ["印度教徒报", "The Hindu"],
+        "hindustantimes.com": ["印度斯坦时报", "Hindustan Times"],
+        "bbc.com": ["BBC", "BBC"],
+        "bbc.co.uk": ["BBC", "BBC"],
+        "theguardian.com": ["卫报", "The Guardian"],
+        "thetimes.com": ["泰晤士报", "The Times"],
+        "independent.co.uk": ["独立报", "The Independent"],
+        "dw.com": ["德国之声", "Deutsche Welle"],
+        "aljazeera.com": ["半岛电视台", "Al Jazeera"],
+        "euronews.com": ["欧洲新闻台", "Euronews"],
+        "lemonde.fr": ["世界报", "Le Monde"],
+        "cbc.ca": ["加拿大广播公司", "CBC News"],
+        "aa.com.tr": ["阿纳多卢通讯社", "Anadolu Agency"],
+        "cnbc.com": ["CNBC", "CNBC"],
+        "cbsnews.com": ["CBS 新闻", "CBS News"],
+        "nbcnews.com": ["NBC 新闻", "NBC News"],
+        "abcnews.com": ["ABC 新闻（美国）", "ABC News (US)"],
+        "foxnews.com": ["福克斯新闻", "Fox News"],
+        "newsweek.com": ["新闻周刊", "Newsweek"],
+        "time.com": ["时代周刊", "TIME"],
+        "politico.eu": ["Politico", "Politico"],
+        "latimes.com": ["洛杉矶时报", "Los Angeles Times"],
+        "voanews.com": ["美国之音", "VOA"],
+        "voachinese.com": ["美国之音", "VOA (Chinese)"],
+        "rfa.org": ["自由亚洲电台", "Radio Free Asia"],
+        "stripes.com": ["星条旗报", "Stars and Stripes"],
+        "military.com": ["Military.com", "Military.com"],
+        "militarytimes.com": ["军事时报", "Military Times"],
+        "navytimes.com": ["海军时报", "Navy Times"],
+        "airforcetimes.com": ["空军时报", "Air Force Times"],
+        "defensenews.com": ["防务新闻", "Defense News"],
+        "breakingdefense.com": ["Breaking Defense", "Breaking Defense"],
+        "maritime-executive.com": ["The Maritime Executive", "The Maritime Executive"],
+        "defenseone.com": ["Defense One", "Defense One"]
+      }
     }
   ]
 }
